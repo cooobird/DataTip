@@ -8,45 +8,28 @@ import com.cooobird.datatip.api.session.TooltipSessionContext;
 
 import java.util.Set;
 
-/**
- * 当前悬停会话内、只由物品指纹决定的条件缓存。
- */
+/// 当前悬停会话内、只由物品指纹决定的条件缓存。
 public final class ConditionCache {
     private static final Set<String> CACHEABLE_ITEM_CONDITIONS = Set.of(
-        "enchanted", "damage", "count", "nbt", "item_tag"
+        "rarity", "enchanted", "damage", "count", "component", "custom_data", "nbt", "item_tag"
     );
 
     private ConditionCache() {
     }
 
-    public static Boolean get(
-        ConditionChecker.Condition condition,
-        ItemStackFingerprint item
-    ) {
+    public static Boolean get(ConditionChecker.Condition condition, ItemStackFingerprint item) {
         if (!isCacheable(condition)) return null;
         TooltipSession session = TooltipSessionContext.current();
         return session != null
-            ? session.cached(
-            TooltipInvalidation.CONDITIONS,
-            new CacheKey(condition, item),
-            Boolean.class
-        )
+            ? session.cached(TooltipInvalidation.CONDITIONS, new CacheKey(condition, item), Boolean.class)
             : null;
     }
 
-    public static void put(
-        ConditionChecker.Condition condition,
-        ItemStackFingerprint item,
-        boolean result
-    ) {
+    public static void put(ConditionChecker.Condition condition, ItemStackFingerprint item, boolean result) {
         if (!isCacheable(condition)) return;
         TooltipSession session = TooltipSessionContext.current();
         if (session != null) {
-            session.cache(
-                TooltipInvalidation.CONDITIONS,
-                new CacheKey(condition, item),
-                result
-            );
+            session.cache(TooltipInvalidation.CONDITIONS, new CacheKey(condition, item), result);
         }
     }
 
@@ -61,9 +44,6 @@ public final class ConditionCache {
         return condition != null && CACHEABLE_ITEM_CONDITIONS.contains(condition.type());
     }
 
-    private record CacheKey(
-        ConditionChecker.Condition condition,
-        ItemStackFingerprint item
-    ) {
+    private record CacheKey(ConditionChecker.Condition condition, ItemStackFingerprint item) {
     }
 }

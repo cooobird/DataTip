@@ -8,9 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Tooltip 内容查找工具。
- */
+/// Tooltip 内容查找工具。
 final class TipRenderContentLookup {
     private TipRenderContentLookup() {
     }

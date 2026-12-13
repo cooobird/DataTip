@@ -1,141 +1,40 @@
 package com.cooobird.datatip.api.render;
 
 import com.cooobird.datatip.api.layout.TipRect;
+import com.cooobird.datatip.internal.render.RenderTreeTraversal;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
-import java.util.function.Consumer;
 
-/**
- * 将普通流文本与需要保持局部叠放顺序的图片阶段命令分开。
- */
-public final class RenderCommandPipeline {
-    private static final RenderCommandPipeline EMPTY = new RenderCommandPipeline(
-        List.of(),
-        RenderCommandGroup.root(List.of())
-    );
-
-    private final RenderCommandGroup textRoot;
-    private volatile List<RenderCommand> ordinaryText;
-    private final RenderCommandGroup imageRoot;
-    private volatile List<RenderCommand> imageCommands;
-
-    public RenderCommandPipeline(
-        List<RenderCommand> ordinaryText,
-        RenderCommandGroup imageRoot
-    ) {
-        this(ordinaryText, imageRoot, null);
-    }
-
-    private RenderCommandPipeline(
-        List<RenderCommand> ordinaryText,
-        RenderCommandGroup imageRoot,
-        List<RenderCommand> preparedImageCommands
-    ) {
-        ArrayList<RenderCommand> orderedText = new ArrayList<>(
-            Objects.requireNonNull(ordinaryText, "ordinaryText")
-        );
-        for (RenderCommand command : orderedText) {
-            if (command.phase() != RenderPhase.ORDINARY_TEXT) {
-                throw new IllegalArgumentException(
-                    "Text pass may only contain ORDINARY_TEXT commands"
-                );
-            }
-        }
-        orderedText.sort(Comparator.comparingInt(RenderCommand::sourceIndex));
-        this.ordinaryText = List.copyOf(orderedText);
-        this.textRoot = RenderCommandGroup.flowRoot(this.ordinaryText);
-        this.imageRoot = Objects.requireNonNull(imageRoot, "imageRoot");
-        if (imageRoot.containsPhase(RenderPhase.ORDINARY_TEXT)) {
-            throw new IllegalArgumentException(
-                "Image stacking contexts cannot contain ORDINARY_TEXT commands"
-            );
-        }
-        this.imageCommands = preparedImageCommands != null
-            ? List.copyOf(preparedImageCommands)
-            : null;
-    }
-
-    public RenderCommandPipeline(
-        RenderCommandGroup textRoot,
-        RenderCommandGroup imageRoot
-    ) {
-        this.textRoot = Objects.requireNonNull(textRoot, "textRoot");
-        if (!textRoot.containsOnlyPhase(RenderPhase.ORDINARY_TEXT)) {
-            throw new IllegalArgumentException(
-                "Text flow may only contain ORDINARY_TEXT commands"
-            );
-        }
-        this.ordinaryText = null;
-        this.imageRoot = Objects.requireNonNull(imageRoot, "imageRoot");
-        if (imageRoot.containsPhase(RenderPhase.ORDINARY_TEXT)) {
-            throw new IllegalArgumentException(
-                "Image stacking contexts cannot contain ORDINARY_TEXT commands"
-            );
-        }
-        this.imageCommands = null;
-    }
+/// 所有组件共享同一棵绘制树。
+public record RenderCommandPipeline(RenderCommandGroup root) {
+    private static final RenderCommandPipeline EMPTY = new RenderCommandPipeline(RenderCommandGroup.root(List.of()));
 
     public static RenderCommandPipeline empty() {
         return EMPTY;
     }
 
-    public List<RenderCommand> ordinaryTextCommands() {
-        List<RenderCommand> commands = ordinaryText;
-        if (commands != null) return commands;
-        synchronized (this) {
-            commands = ordinaryText;
-            if (commands == null) {
-                commands = textRoot.commands();
-                ordinaryText = commands;
-            }
-            return commands;
-        }
+    /// 完整绘制顺序。分阶段视图无法表达文字与其他内容的交错关系。
+    @Override
+    public RenderCommandGroup root() {
+        return root;
     }
 
-    public List<RenderCommand> imageCommands() {
-        List<RenderCommand> commands = imageCommands;
-        if (commands != null) return commands;
-        synchronized (this) {
-            commands = imageCommands;
-            if (commands == null) {
-                commands = imageRoot.commands();
-                imageCommands = commands;
-            }
-            return commands;
-        }
+    /// 以布局原点和完整透明度遍历视口内的命令。
+    public void visitVisible(TipRect viewport, RenderCommandVisitor visitor) {
+        visitVisible(RenderTransform.IDENTITY, 1, viewport, visitor);
     }
 
-    public RenderCommandGroup imageRoot() {
-        return imageRoot;
+    public void visitVisible(RenderTransform origin, float alpha, TipRect viewport, RenderCommandVisitor visitor) {
+        visitVisible(origin, alpha, viewport, 0, visitor);
     }
 
-    public RenderCommandGroup textRoot() {
-        return textRoot;
+    /// 使用指定的悬停秒数采样所有动画，子树共享同一帧时间。
+    public void visitVisible(RenderTransform origin, float alpha, TipRect viewport, double seconds, RenderCommandVisitor visitor) {
+        RenderTreeTraversal.visible(root, origin, alpha, viewport, seconds, visitor);
     }
 
     public RenderCommandPipeline visibleWithin(TipRect viewport) {
-        Objects.requireNonNull(viewport, "viewport");
-        RenderCommandGroup visibleText = textRoot.visibleWithin(viewport);
-        RenderCommandGroup visibleImage = imageRoot.visibleWithin(viewport);
-        if (visibleText == textRoot && visibleImage == imageRoot) return this;
-        return new RenderCommandPipeline(visibleText, visibleImage);
+        RenderCommandGroup visible = root.visibleWithin(viewport);
+        return visible == root ? this : new RenderCommandPipeline(visible);
     }
-
-    public void executeText(Consumer<String> sink) {
-        Objects.requireNonNull(sink, "sink");
-        for (RenderCommand command : ordinaryTextCommands()) {
-            command.execute(RenderPass.TEXT, sink);
-        }
-    }
-
-    public void executeImage(Consumer<String> sink) {
-        Objects.requireNonNull(sink, "sink");
-        for (RenderCommand command : imageCommands()) {
-            command.execute(RenderPass.IMAGE, sink);
-        }
-    }
-
 }

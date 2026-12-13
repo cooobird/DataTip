@@ -12,9 +12,7 @@ import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 
-/**
- * 转换后的旧格式 JSON 写出工具。
- */
+/// 转换后的旧格式 JSON 写出工具。
 final class LegacyConvertedJsonWriter {
     private static final Logger LOGGER = LoggerFactory.getLogger("datatip");
 
@@ -23,10 +21,7 @@ final class LegacyConvertedJsonWriter {
 
     static void write(ResourceLocation location, JsonObject json) {
         try {
-            File outputDir = new File(
-                Minecraft.getInstance().gameDirectory,
-                "datatip_converted"
-            );
+            File outputDir = new File(Minecraft.getInstance().gameDirectory, "datatip_converted");
             if (!outputDir.exists() && !outputDir.mkdirs()) {
                 LOGGER.error("Failed to create output directory: {}", outputDir.getAbsolutePath());
                 return;

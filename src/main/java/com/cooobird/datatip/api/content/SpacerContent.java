@@ -1,78 +1,43 @@
 package com.cooobird.datatip.api.content;
 
-import com.cooobird.datatip.api.TipLayoutContext;
-import com.cooobird.datatip.api.TipRenderContext;
+import com.cooobird.datatip.api.TipContent;
+import com.cooobird.datatip.api.layout.PreparedLayout;
+import com.cooobird.datatip.api.layout.TipPrepareContext;
+import com.cooobird.datatip.api.node.BindableContent;
+import com.cooobird.datatip.api.node.BindingValues;
+import com.cooobird.datatip.internal.layout.ContentBounds;
 import com.cooobird.datatip.internal.layout.PreparedLeafSupport;
 
-/**
- * 间距内容，用于在内容之间添加空白间距。
- */
-public record SpacerContent(int height)
-    implements com.cooobird.datatip.api.layout.PreparedContent {
+import java.util.Set;
 
-    public SpacerContent(int height) {
-        this.height = ContentBounds.spacing(height);
+/// 固定间距，或参与父容器的剩余宽度分配。
+public record SpacerContent(int width, int height, boolean fillWidth) implements BindableContent {
+    public SpacerContent {
+        width = ContentBounds.spacing(width);
+        height = ContentBounds.spacing(height);
     }
 
-    /**
-     * 创建默认间距
-     */
-    public static SpacerContent create() {
-        return new SpacerContent(4);
-    }
-
-    /**
-     * 创建指定高度的间距
-     */
     public static SpacerContent of(int height) {
-        return new SpacerContent(height);
+        return new SpacerContent(0, height, false);
     }
 
-    /**
-     * 创建小间距
-     */
-    public static SpacerContent small() {
-        return new SpacerContent(2);
-    }
+    private static final Set<String> BINDINGS = Set.of("width", "height", "fillWidth");
 
-    /**
-     * 创建中等间距
-     */
-    public static SpacerContent medium() {
-        return new SpacerContent(8);
-    }
-
-    /**
-     * 创建大间距
-     */
-    public static SpacerContent large() {
-        return new SpacerContent(16);
+    @Override
+    public Set<String> bindingKeys() {
+        return BINDINGS;
     }
 
     @Override
-    public int getHeight(int maxWidth) {
-        return height;
+    public TipContent bind(BindingValues values) {
+        return new SpacerContent(values.pixels("width", width, 0), values.pixels("height", height, 0),
+            values.flag("fillWidth", fillWidth));
     }
 
     @Override
-    public int getWidth(int maxWidth) {
-        return 0;
-    }
-
-    @Override
-    public int getWidth(TipLayoutContext context) {
-        return 0;
-    }
-
-    @Override
-    public void render(TipRenderContext context, int x, int y, int maxWidth, float alpha) {
-        // 间距不需要渲染任何内容
-    }
-
-    @Override
-    public com.cooobird.datatip.api.layout.PreparedLayout prepare(
-        com.cooobird.datatip.api.layout.TipPrepareContext context
-    ) {
-        return PreparedLeafSupport.empty(0, height);
+    public PreparedLayout prepare(TipPrepareContext context) {
+        int allocated = (int) Math.min(width, context.measureSpec().hardMaxWidth());
+        var layout = PreparedLeafSupport.empty(allocated, height);
+        return fillWidth ? layout.withFillWidth(w -> PreparedLeafSupport.empty(w, height)) : layout;
     }
 }

@@ -5,9 +5,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
 
-/**
- * 读取客户端按键的实时状态，包括界面接管输入时的物理按键状态。
- */
+/// 读取客户端按键的实时状态，包括界面接管输入时的物理按键状态。
 public final class ClientKeyState {
     private ClientKeyState() {
     }

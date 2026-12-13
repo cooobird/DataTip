@@ -3,13 +3,11 @@ package com.cooobird.datatip.api.layout;
 import com.cooobird.datatip.api.render.RenderCommandPipeline;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.IntFunction;
 
-/**
- * 单次求值后由宽度、高度和所有渲染阶段共同消费的布局快照。
- */
+/// 单次求值后由宽度、高度和所有渲染阶段共同消费的布局快照。
 public final class PreparedLayout {
     private static final AtomicLong NEXT_ID = new AtomicLong();
 
@@ -23,6 +21,8 @@ public final class PreparedLayout {
     private final TipRect clipBounds;
     private final OverflowPolicy overflowPolicy;
     private final RenderCommandPipeline renderPlan;
+    @Nullable
+    private final IntFunction<PreparedLayout> widthAllocator;
 
     private PreparedLayout(
         long layoutId,
@@ -33,7 +33,8 @@ public final class PreparedLayout {
         TipRect flowBounds,
         @Nullable TipRect clipBounds,
         OverflowPolicy overflowPolicy,
-        RenderCommandPipeline renderPlan
+        RenderCommandPipeline renderPlan,
+        @Nullable IntFunction<PreparedLayout> widthAllocator
     ) {
         this.layoutId = layoutId;
         this.naturalBounds = naturalBounds;
@@ -44,6 +45,7 @@ public final class PreparedLayout {
         this.clipBounds = clipBounds;
         this.overflowPolicy = overflowPolicy;
         this.renderPlan = renderPlan;
+        this.widthAllocator = widthAllocator;
     }
 
     public static PreparedLayout create(
@@ -97,22 +99,13 @@ public final class PreparedLayout {
         OverflowPolicy overflowPolicy,
         RenderCommandPipeline renderPlan
     ) {
-        Objects.requireNonNull(naturalBounds, "naturalBounds");
-        Objects.requireNonNull(preferredSize, "preferredSize");
-        Objects.requireNonNull(allocatedBounds, "allocatedBounds");
-        Objects.requireNonNull(visualBounds, "visualBounds");
-        Objects.requireNonNull(flowBounds, "flowBounds");
-        Objects.requireNonNull(overflowPolicy, "overflowPolicy");
-        Objects.requireNonNull(renderPlan, "renderPlan");
         if (clipBounds == null && !allocatedBounds.contains(visualBounds)) {
             throw new IllegalArgumentException(
                 "Allocated bounds must contain visual bounds when no clip is present"
             );
         }
         if (clipBounds != null && !allocatedBounds.contains(clipBounds)) {
-            throw new IllegalArgumentException(
-                "Clip bounds must be contained by allocated bounds"
-            );
+            throw new IllegalArgumentException("Clip bounds must be contained by allocated bounds");
         }
         return new PreparedLayout(
             NEXT_ID.incrementAndGet(),
@@ -123,8 +116,23 @@ public final class PreparedLayout {
             flowBounds,
             clipBounds,
             overflowPolicy,
-            renderPlan
+            renderPlan,
+            null
         );
+    }
+
+    /// 声明横向填充。父容器确定可用宽度后才生成最终布局，不重复解析内容。
+    public PreparedLayout withFillWidth(IntFunction<PreparedLayout> allocator) {
+        return new PreparedLayout(NEXT_ID.incrementAndGet(), naturalBounds, preferredSize, allocatedBounds,
+            visualBounds, flowBounds, clipBounds, overflowPolicy, renderPlan, allocator);
+    }
+
+    public boolean fillsWidth() {
+        return widthAllocator != null;
+    }
+
+    public PreparedLayout allocateWidth(long width) {
+        return widthAllocator == null ? this : widthAllocator.apply(TipMath.clamp(width, 0, Integer.MAX_VALUE));
     }
 
     public static PreparedLayout constrain(
@@ -132,10 +140,6 @@ public final class PreparedLayout {
         TipMeasureSpec spec,
         OverflowPolicy overflowPolicy
     ) {
-        Objects.requireNonNull(naturalSize, "naturalSize");
-        Objects.requireNonNull(spec, "spec");
-        Objects.requireNonNull(overflowPolicy, "overflowPolicy");
-
         long preferredWidth = spec.softMaxWidth() > 0
             ? Math.min(naturalSize.width(), spec.softMaxWidth())
             : naturalSize.width();
@@ -150,9 +154,7 @@ public final class PreparedLayout {
         boolean constrained = allocated.width() < natural.width()
             || allocated.height() < natural.height();
         if (constrained && overflowPolicy == OverflowPolicy.NONE) {
-            throw new IllegalArgumentException(
-                "Overflow policy NONE cannot allocate less than natural size"
-            );
+            throw new IllegalArgumentException("Overflow policy NONE cannot allocate less than natural size");
         }
 
         TipRect visual = switch (overflowPolicy) {
@@ -183,9 +185,7 @@ public final class PreparedLayout {
         return visualBounds;
     }
 
-    /**
-     * 父布局用于排列和对齐的逻辑占位框；视觉变换不会改写其锚点。
-     */
+    /// 父布局用于排列和对齐的逻辑占位框；视觉变换不会改写其锚点。
     public TipRect flowBounds() {
         return flowBounds;
     }

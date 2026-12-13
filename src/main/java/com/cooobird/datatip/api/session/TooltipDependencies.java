@@ -1,10 +1,6 @@
 package com.cooobird.datatip.api.session;
 
-import java.util.Objects;
-
-/**
- * 影响会话求值和布局的独立依赖快照。
- */
+/// 影响会话求值和布局的独立依赖快照。
 public record TooltipDependencies(
     long resourceRevision,
     long tagRevision,
@@ -46,9 +42,7 @@ public record TooltipDependencies(
         Object worldIdentity
     ) {
         if (guiScale < 1 || viewportWidth < 0 || viewportHeight < 0) {
-            throw new IllegalArgumentException(
-                "GUI scale must be positive and viewport size must be non-negative"
-            );
+            throw new IllegalArgumentException("GUI scale must be positive and viewport size must be non-negative");
         }
         this.resourceRevision = resourceRevision;
         this.tagRevision = tagRevision;
@@ -57,29 +51,17 @@ public record TooltipDependencies(
         this.variableRevision = variableRevision;
         this.conditionRevision = conditionRevision;
         this.componentReaderRevision = componentReaderRevision;
-        this.itemFingerprint = Objects.requireNonNull(
-            itemFingerprint,
-            "itemFingerprint"
-        );
-        this.languageCode = Objects.requireNonNull(
-            languageCode,
-            "languageCode"
-        );
+        this.itemFingerprint = itemFingerprint;
+        this.languageCode = languageCode;
         this.languageRevision = languageRevision;
-        this.fontIdentity = Objects.requireNonNull(
-            fontIdentity,
-            "fontIdentity"
-        );
+        this.fontIdentity = fontIdentity;
         this.fontRevision = fontRevision;
         this.guiScale = guiScale;
         this.viewportWidth = viewportWidth;
         this.viewportHeight = viewportHeight;
-        this.config = Objects.requireNonNull(config, "config");
+        this.config = config;
         this.shiftDown = shiftDown;
-        this.worldIdentity = Objects.requireNonNull(
-            worldIdentity,
-            "worldIdentity"
-        );
+        this.worldIdentity = worldIdentity;
     }
 
     public TooltipDependencies withItemFingerprint(ItemStackFingerprint value) {

@@ -1,9 +1,15 @@
 package com.cooobird.datatip.api.layout;
 
-/**
- * Tooltip 几何使用的饱和算术。
- */
+/// Tooltip 几何使用的饱和算术。
 public final class TipMath {
+    public static long clamp(long value, long min, long max) {
+        return Math.max(min, Math.min(value, max));
+    }
+
+    public static int clamp(long value, int min, int max) {
+        return (int) clamp(value, (long) min, max);
+    }
+
     private TipMath() {
     }
 

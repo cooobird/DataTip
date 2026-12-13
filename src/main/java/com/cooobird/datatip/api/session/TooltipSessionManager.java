@@ -1,14 +1,12 @@
 package com.cooobird.datatip.api.session;
 
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Objects;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Function;
 
-/**
- * 只保存当前悬停会话，不使用固定容量 LRU。
- */
+/// 只保存当前悬停会话，不使用固定容量 LRU。
 public final class TooltipSessionManager implements AutoCloseable {
     private static final AtomicLong NEXT_SESSION_ID = new AtomicLong();
 
@@ -22,45 +20,29 @@ public final class TooltipSessionManager implements AutoCloseable {
     }
 
     public TooltipSessionManager(ItemFingerprintFactory fingerprintFactory) {
-        this.fingerprintFactory = Objects.requireNonNull(
-            fingerprintFactory,
-            "fingerprintFactory"
-        );
+        this.fingerprintFactory = fingerprintFactory;
     }
 
-    public synchronized TooltipSession acquire(
-        HoverIdentity identity,
-        TooltipDependencies dependencies
-    ) {
-        Objects.requireNonNull(identity, "identity");
-        Objects.requireNonNull(dependencies, "dependencies");
+    public synchronized TooltipSession acquire(HoverIdentity identity, TooltipDependencies dependencies) {
         touchedThisFrame = true;
         if (active != null && active.identity().equals(identity)) {
             active.updateDependencies(dependencies);
             return active;
         }
         closeActive();
-        active = new TooltipSession(
-            NEXT_SESSION_ID.incrementAndGet(),
-            identity,
-            dependencies
-        );
+        active = new TooltipSession(NEXT_SESSION_ID.incrementAndGet(), identity, dependencies);
         return active;
     }
 
     public synchronized TooltipHit acquireHit(
         HoverIdentity identity,
-        net.minecraft.world.item.ItemStack stack,
+        ItemStack stack,
         Function<ItemStackFingerprint, TooltipDependencies> dependenciesFactory
     ) {
-        Objects.requireNonNull(stack, "stack");
-        Objects.requireNonNull(dependenciesFactory, "dependenciesFactory");
         ItemStackFingerprint fingerprint = fingerprintFactory.capture(stack);
         TooltipDependencies dependencies = dependenciesFactory.apply(fingerprint);
         if (!fingerprint.equals(dependencies.itemFingerprint())) {
-            throw new IllegalArgumentException(
-                "Tooltip dependencies must use the captured item fingerprint"
-            );
+            throw new IllegalArgumentException("Tooltip dependencies must use the captured item fingerprint");
         }
         TooltipSession session = acquire(identity, dependencies);
         return new TooltipHit(session, stack.copy(), fingerprint);
@@ -91,7 +73,7 @@ public final class TooltipSessionManager implements AutoCloseable {
 
     public synchronized void onResourceReload(TooltipDependencies dependencies) {
         if (active != null) {
-            active.updateDependencies(Objects.requireNonNull(dependencies, "dependencies"));
+            active.updateDependencies(dependencies);
         }
     }
 

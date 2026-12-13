@@ -12,9 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import java.util.List;
 import java.util.Map;
 
-/**
- * 玩家相关内置条件。
- */
+/// 玩家相关内置条件。
 final class BuiltInPlayerConditions {
     private BuiltInPlayerConditions() {
     }
@@ -23,8 +21,7 @@ final class BuiltInPlayerConditions {
         conditions.put("holding", (value, stack, player, level) -> checkHolding(value, player));
         conditions.put("sneaking", (value, stack, player, level) -> checkBoolean(value, isSneaking(player)));
         conditions.put("creative", (value, stack, player, level) -> checkBoolean(value, player.isCreative()));
-        conditions.put("survival", (value, stack, player, level) ->
-            checkBoolean(value, !player.isCreative() && !player.isSpectator()));
+        conditions.put("survival", (value, stack, player, level) -> checkBoolean(value, !player.isCreative() && !player.isSpectator()));
         conditions.put("health", (value, stack, player, level) -> checkHealth(value, player));
         conditions.put("hunger", (value, stack, player, level) -> checkHunger(value, player));
         conditions.put("experience", (value, stack, player, level) -> checkExperience(value, player));

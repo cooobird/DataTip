@@ -1,8 +1,6 @@
 package com.cooobird.datatip.api.layout;
 
-/**
- * 布局框之外仍可能出现像素的四向扩展。
- */
+/// 布局框之外仍可能出现像素的四向扩展。
 public record VisualInsets(long left, long top, long right, long bottom) {
     public static final VisualInsets NONE = new VisualInsets(0, 0, 0, 0);
 

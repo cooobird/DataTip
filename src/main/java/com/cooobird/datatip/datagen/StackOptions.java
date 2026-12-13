@@ -4,18 +4,20 @@ import com.cooobird.datatip.api.TipContent;
 import com.cooobird.datatip.api.content.StackContent;
 
 import java.util.List;
-import java.util.Objects;
+import java.util.Locale;
 
-/**
- * StackContent 的可复用选项；未设置的属性保留来源值，apply 创建新内容。
- */
+/// StackContent 的可复用选项；未设置的属性保留来源值，apply 创建新内容。
 public final class StackOptions {
     private List<TipContent> children;
     private Integer padding;
     private StackContent.HorizontalAlign horizontalAlign;
     private StackContent.VerticalAlign verticalAlign;
 
-    public StackOptions children(List<TipContent> value) {
+    public StackOptions children(TipContent... values) {
+        return children(List.of(values));
+    }
+
+    public StackOptions children(List<? extends TipContent> value) {
         children = List.copyOf(value);
         return this;
     }
@@ -26,25 +28,30 @@ public final class StackOptions {
     }
 
     public StackOptions horizontalAlign(StackContent.HorizontalAlign value) {
-        horizontalAlign = Objects.requireNonNull(value, "horizontalAlign");
+        horizontalAlign = value;
         return this;
     }
 
     public StackOptions horizontalAlign(String value) {
-        return horizontalAlign(StackContent.HorizontalAlign.valueOf(value.toUpperCase(java.util.Locale.ROOT)));
+        return horizontalAlign(StackContent.HorizontalAlign.valueOf(value.toUpperCase(Locale.ROOT)));
     }
 
     public StackOptions verticalAlign(StackContent.VerticalAlign value) {
-        verticalAlign = Objects.requireNonNull(value, "verticalAlign");
+        verticalAlign = value;
         return this;
     }
 
     public StackOptions verticalAlign(String value) {
-        return verticalAlign(StackContent.VerticalAlign.valueOf(value.toUpperCase(java.util.Locale.ROOT)));
+        return verticalAlign(StackContent.VerticalAlign.valueOf(value.toUpperCase(Locale.ROOT)));
+    }
+
+    /// 已通过选项设置的子组件优先于调用时传入的默认值。
+    public StackContent build(TipContent... defaults) {
+        var items = children != null ? children : List.of(defaults);
+        return new StackContent(items, padding != null ? padding : 0, horizontalAlign, verticalAlign);
     }
 
     public StackContent apply(StackContent source) {
-        Objects.requireNonNull(source, "source");
         return new StackContent(
             children != null ? children : source.children(),
             padding != null ? padding : source.padding(),

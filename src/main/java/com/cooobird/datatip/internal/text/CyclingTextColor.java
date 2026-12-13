@@ -2,9 +2,7 @@ package com.cooobird.datatip.internal.text;
 
 import java.util.List;
 
-/**
- * 调色板循环文本的颜色计算。
- */
+/// 调色板循环文本的颜色计算。
 public final class CyclingTextColor {
     private CyclingTextColor() {
     }
@@ -38,4 +36,3 @@ public final class CyclingTextColor {
         return (int) Math.round(first + (second - first) * amount);
     }
 }
-

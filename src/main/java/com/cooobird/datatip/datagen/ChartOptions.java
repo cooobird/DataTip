@@ -1,14 +1,15 @@
 package com.cooobird.datatip.datagen;
 
 import com.cooobird.datatip.api.content.ChartContent;
+import com.cooobird.datatip.api.text.LocalizedText;
+import com.cooobird.datatip.api.util.ColorParser;
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
-import java.util.Objects;
+import java.util.Locale;
+import java.util.Map;
 
-/**
- * ChartContent 的可复用选项；未设置的属性保留来源值，apply 创建新内容。
- */
+/// ChartContent 的可复用选项；未设置的属性保留来源值，apply 创建新内容。
 public final class ChartOptions {
     public ChartOptions clearTitle() {
         return title((Component) null);
@@ -28,12 +29,12 @@ public final class ChartOptions {
     private Integer zeroLineColor;
 
     public ChartOptions type(ChartContent.ChartType value) {
-        type = Objects.requireNonNull(value, "type");
+        type = value;
         return this;
     }
 
     public ChartOptions type(String value) {
-        return type(ChartContent.ChartType.valueOf(value.toUpperCase(java.util.Locale.ROOT)));
+        return type(ChartContent.ChartType.valueOf(value.toUpperCase(Locale.ROOT)));
     }
 
     public ChartOptions entries(List<ChartContent.ChartEntry> value) {
@@ -58,10 +59,10 @@ public final class ChartOptions {
     }
 
     public ChartOptions title(String value) {
-        return title(value == null ? null : com.cooobird.datatip.api.text.LocalizedText.literal(value));
+        return title(value == null ? null : LocalizedText.literal(value));
     }
 
-    public ChartOptions title(java.util.Map<String, String> value) {
+    public ChartOptions title(Map<String, String> value) {
         return title(value == null ? null : OptionText.languages(value));
     }
 
@@ -81,7 +82,7 @@ public final class ChartOptions {
     }
 
     public ChartOptions titleColor(String value) {
-        return titleColor(com.cooobird.datatip.api.util.ColorParser.parseStrict(value));
+        return titleColor(ColorParser.parseStrict(value));
     }
 
     public ChartOptions labelColor(int value) {
@@ -90,7 +91,7 @@ public final class ChartOptions {
     }
 
     public ChartOptions labelColor(String value) {
-        return labelColor(com.cooobird.datatip.api.util.ColorParser.parseStrict(value));
+        return labelColor(ColorParser.parseStrict(value));
     }
 
     public ChartOptions valueColor(int value) {
@@ -99,7 +100,7 @@ public final class ChartOptions {
     }
 
     public ChartOptions valueColor(String value) {
-        return valueColor(com.cooobird.datatip.api.util.ColorParser.parseStrict(value));
+        return valueColor(ColorParser.parseStrict(value));
     }
 
     public ChartOptions zeroLineColor(int value) {
@@ -108,11 +109,10 @@ public final class ChartOptions {
     }
 
     public ChartOptions zeroLineColor(String value) {
-        return zeroLineColor(com.cooobird.datatip.api.util.ColorParser.parseStrict(value));
+        return zeroLineColor(ColorParser.parseStrict(value));
     }
 
     public ChartContent apply(ChartContent source) {
-        Objects.requireNonNull(source, "source");
         return new ChartContent(
             type != null ? type : source.type(),
             entries != null ? entries : source.entries(),

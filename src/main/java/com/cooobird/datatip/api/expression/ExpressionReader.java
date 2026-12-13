@@ -1,8 +1,6 @@
 package com.cooobird.datatip.api.expression;
 
-/**
- * 表达式字符读取器。
- */
+/// 表达式字符读取器。
 final class ExpressionReader {
     private final String expression;
     private int pos;
@@ -54,10 +52,7 @@ final class ExpressionReader {
             }
         }
 
-        if (pos < expression.length()) {
-            advance();
-        }
-
+        if (advance() != quote) throw new IllegalArgumentException("Unclosed string");
         return sb.toString();
     }
 
@@ -79,7 +74,9 @@ final class ExpressionReader {
         if (hasDot) {
             return Double.parseDouble(numStr);
         }
-        return Integer.parseInt(numStr);
+        long number = Long.parseLong(numStr);
+        if (number <= Integer.MAX_VALUE) return (int) number;
+        return number;
     }
 
     Object readIdentifier() {

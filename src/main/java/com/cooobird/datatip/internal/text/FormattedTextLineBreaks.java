@@ -7,10 +7,9 @@ import net.minecraft.network.chat.Style;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
-/**
- * 统一处理文本中的显式换行标记。
- */
+/// 统一处理文本中的显式换行标记。
 public final class FormattedTextLineBreaks {
     private FormattedTextLineBreaks() {
     }
@@ -53,7 +52,7 @@ public final class FormattedTextLineBreaks {
         ArrayList<StyledSegment> segments = new ArrayList<>();
         text.visit((style, value) -> {
             segments.add(new StyledSegment(value, style));
-            return java.util.Optional.empty();
+            return Optional.empty();
         }, Style.EMPTY);
         return segments;
     }
@@ -61,4 +60,3 @@ public final class FormattedTextLineBreaks {
     private record StyledSegment(String text, Style style) {
     }
 }
-

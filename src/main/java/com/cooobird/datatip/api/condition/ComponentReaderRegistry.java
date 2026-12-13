@@ -11,12 +11,10 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * 兼容数据读取器注册表。
- * <p>
- * 1.20.1 没有新版数据组件系统，其他代码可按名称注册等价读取逻辑。
- * </p>
- */
+/// 兼容数据读取器注册表。
+/// <p>
+/// 1.20.1 没有新版数据组件系统，其他代码可按名称注册等价读取逻辑。
+/// </p>
 public final class ComponentReaderRegistry {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Map<String, ComponentValueReader> READERS = new ConcurrentHashMap<>();

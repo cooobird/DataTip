@@ -6,22 +6,16 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 
-/**
- * DataTip 客户端键位及其统一实时状态。
- */
+/// DataTip 客户端键位及其统一实时状态。
 public final class DatatipKeyMappings {
-    /**
-     * Shift 按键映射，用于显示或隐藏 shift 内容。
-     */
+    /// Shift 按键映射，用于显示或隐藏 shift 内容。
     public static final KeyMapping SHOW_TIP = new KeyMapping(
         "key.datatip.show_tip",
         InputConstants.KEY_LSHIFT,
         "key.categories.datatip"
     );
 
-    /**
-     * Tooltip 视口滚动键位，默认使用左 Ctrl。
-     */
+    /// Tooltip 视口滚动键位，默认使用左 Ctrl。
     public static final KeyMapping SCROLL_TOOLTIP = new KeyMapping(
         "key.datatip.scroll_tooltip",
         InputConstants.KEY_LCONTROL,
@@ -46,4 +40,3 @@ public final class DatatipKeyMappings {
             || (SCROLL_TOOLTIP.isDefault() && Screen.hasControlDown());
     }
 }
-

@@ -1,14 +1,14 @@
 package com.cooobird.datatip.api.content;
 
 import com.cooobird.datatip.api.TipContent;
+import com.cooobird.datatip.api.node.BindingValues;
 import com.cooobird.datatip.api.node.TipNode;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayDeque;
-import java.util.List;
+import java.util.ArrayList;
 
-/**
- * 使用显式工作栈查询和推进可见动画节点。
- */
+/// 使用显式工作栈查询和推进可见动画节点。
 public final class TipAnimationTraversal {
     private static final ThreadLocal<TraversalWorkspace> WORKSPACE =
         ThreadLocal.withInitial(TraversalWorkspace::new);
@@ -17,6 +17,10 @@ public final class TipAnimationTraversal {
     }
 
     public static boolean isAnimated(TipContent root) {
+        return isAnimated(root, ItemStack.EMPTY);
+    }
+
+    public static boolean isAnimated(TipContent root, ItemStack stack) {
         TraversalWorkspace workspace = WORKSPACE.get();
         ArrayDeque<TipContent> work = workspace.acquire();
         try {
@@ -24,22 +28,15 @@ public final class TipAnimationTraversal {
             while (!work.isEmpty()) {
                 TipContent content = work.pop();
                 if (content instanceof TipNode node) {
-                    if (!node.isShiftCollapsed()) work.push(node.inner());
+                    if (node.modifiers().animation() != null && !node.isShiftCollapsed() && node.visible(stack))
+                        return true;
+                    visitNode(node, stack, work);
                     continue;
                 }
-                if (content instanceof AlignedContent aligned) {
-                    work.push(aligned.inner());
-                    continue;
-                }
-                if (content instanceof CarouselContent carousel) {
-                    List<TipContent> visible = carousel.visibleFrames();
-                    if (visible.size() > 1) return true;
-                    for (TipContent frame : visible) work.push(frame);
-                    continue;
-                }
-                if (content instanceof ContainerContent container) {
-                    for (TipContent child : container.children()) {
-                        work.push(child);
+                if (content instanceof CompositeContent container) {
+                    if (container.hasOwnAnimation()) return true;
+                    for (TipContent child : container.childrenFor(stack)) {
+                        if (child.hasContent() && !child.isShiftCollapsed()) work.push(child);
                     }
                     continue;
                 }
@@ -52,6 +49,10 @@ public final class TipAnimationTraversal {
     }
 
     public static void tick(TipContent root, int tickCount) {
+        tick(root, tickCount, ItemStack.EMPTY);
+    }
+
+    public static void tick(TipContent root, int tickCount, ItemStack stack) {
         TraversalWorkspace workspace = WORKSPACE.get();
         ArrayDeque<TipContent> work = workspace.acquire();
         try {
@@ -59,21 +60,11 @@ public final class TipAnimationTraversal {
             while (!work.isEmpty()) {
                 TipContent content = work.pop();
                 if (content instanceof TipNode node) {
-                    if (!node.isShiftCollapsed()) work.push(node.inner());
+                    visitNode(node, stack, work);
                     continue;
                 }
-                if (content instanceof AlignedContent aligned) {
-                    work.push(aligned.inner());
-                    continue;
-                }
-                if (content instanceof CarouselContent carousel) {
-                    carousel.enqueueTickTargets(tickCount, work);
-                    continue;
-                }
-                if (content instanceof ContainerContent container) {
-                    for (TipContent child : container.children()) {
-                        work.push(child);
-                    }
+                if (content instanceof CompositeContent container) {
+                    container.visitTickTargets(tickCount, stack, work::push);
                     continue;
                 }
                 if (content.isAnimated()) content.tick(tickCount);
@@ -83,9 +74,24 @@ public final class TipAnimationTraversal {
         }
     }
 
+    private static void visitNode(TipNode node, ItemStack stack, ArrayDeque<TipContent> work) {
+        if (node.isShiftCollapsed() || !node.visible(stack)) return;
+        TipContent inner = node.inner();
+        if (node.bindings().containsKey("showLabel")) {
+            while (inner instanceof PanelContent panel) inner = panel.inner();
+            if (inner instanceof LabeledContent labeled) {
+                work.push(labeled.body());
+                var values = new BindingValues(node.bindings(), stack);
+                if (values.flag("showLabel", labeled.showLabel()) && labeled.label().hasContent()
+                    && !labeled.label().isShiftCollapsed()) work.push(labeled.label());
+                return;
+            }
+        }
+        work.push(inner);
+    }
+
     private static final class TraversalWorkspace {
-        private final java.util.ArrayList<ArrayDeque<TipContent>> pool =
-            new java.util.ArrayList<>();
+        private final ArrayList<ArrayDeque<TipContent>> pool = new ArrayList<>();
         private int depth;
 
         private ArrayDeque<TipContent> acquire() {

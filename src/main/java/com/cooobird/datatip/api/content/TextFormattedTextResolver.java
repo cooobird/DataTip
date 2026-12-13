@@ -9,9 +9,7 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * TextContent 当前文本解析工具。
- */
+/// TextContent 当前文本解析工具。
 final class TextFormattedTextResolver {
     private TextFormattedTextResolver() {
     }
@@ -79,5 +77,4 @@ final class TextFormattedTextResolver {
         String resolved = VariableResolver.resolve(text, stack);
         return resolved != null ? resolved : "";
     }
-
 }

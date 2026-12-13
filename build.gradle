@@ -112,9 +112,7 @@ tasks.named('processResources', ProcessResources) {
         expand replaceProperties
     }
 
-    from('datatip.schema.json') {
-        into ''
-    }
+    from('datatip.schema.json', 'datatip.theme.schema.json', 'datatip.theme_rules.schema.json')
 
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
 }

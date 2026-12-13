@@ -11,37 +11,39 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 
-/**
- * 将编辑器 JSON Schema 导出到游戏目录，方便资源包作者直接引用。
- */
-public final class SchemaExporter {
-    private static final Logger LOGGER = LogUtils.getLogger();
-    private static final String SCHEMA_RESOURCE = "/datatip.schema.json";
-    private static final String SCHEMA_FILE_NAME = "datatip.schema.json";
+/// 将编辑器 JSON Schema 导出到游戏目录，方便资源包作者直接引用。
+public enum SchemaExporter {
+    CONTENT("datatip.schema.json"),
+    THEME("datatip.theme.schema.json"),
+    THEME_RULES("datatip.theme_rules.schema.json");
 
-    private SchemaExporter() {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private final String fileName;
+
+    SchemaExporter(String fileName) {
+        this.fileName = fileName;
     }
 
-    @org.jetbrains.annotations.Nullable
-    public static Path exportDefaultSchema() {
-        Path output = FMLPaths.GAMEDIR.get().resolve(SCHEMA_FILE_NAME).toAbsolutePath();
-        try (InputStream stream = Datatip.class.getResourceAsStream(SCHEMA_RESOURCE)) {
+    public Path output() {
+        return FMLPaths.GAMEDIR.get().resolve(fileName).toAbsolutePath();
+    }
+
+    public boolean export() {
+        Path output = output();
+        try (InputStream stream = Datatip.class.getResourceAsStream("/" + fileName)) {
             if (stream == null) {
-                LOGGER.warn("DataTip schema resource was not found in the mod jar");
-                return null;
+                LOGGER.warn("Missing DataTip schema in mod jar: {}", fileName);
+                return false;
             }
-
-            byte[] schemaBytes = stream.readAllBytes();
-            if (Files.exists(output) && Arrays.equals(Files.readAllBytes(output), schemaBytes)) {
-                return output;
+            byte[] bytes = stream.readAllBytes();
+            if (!Files.exists(output) || !Arrays.equals(Files.readAllBytes(output), bytes)) {
+                Files.write(output, bytes);
+                LOGGER.info("Exported DataTip JSON schema to {}", output);
             }
-
-            Files.write(output, schemaBytes);
-            LOGGER.info("Exported DataTip JSON schema to {}", output.toAbsolutePath());
-            return output;
+            return true;
         } catch (IOException e) {
-            LOGGER.warn("Failed to export DataTip JSON schema to {}", output.toAbsolutePath(), e);
-            return null;
+            LOGGER.warn("Failed to export DataTip JSON schema to {}", output, e);
+            return false;
         }
     }
 }

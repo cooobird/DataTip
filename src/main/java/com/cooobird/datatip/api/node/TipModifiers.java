@@ -5,11 +5,8 @@ import com.cooobird.datatip.api.layout.OverflowPolicy;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
-import java.util.Objects;
 
-/**
- * 所有 Tooltip 内容节点共享的修饰符。
- */
+/// 所有 Tooltip 内容节点共享的修饰符。
 public record TipModifiers(
     boolean shift,
     List<ConditionChecker.Condition> conditions,
@@ -27,7 +24,8 @@ public record TipModifiers(
     double pivotY,
     double opacity,
     boolean visible,
-    OverflowPolicy overflow
+    OverflowPolicy overflow,
+    @Nullable TipAnimation animation
 ) {
     public static final TipModifiers DEFAULT = new TipModifiers(
         false,
@@ -46,92 +44,21 @@ public record TipModifiers(
         0.5,
         1.0,
         true,
-        OverflowPolicy.NONE
+        OverflowPolicy.NONE,
+        null
     );
 
-    public TipModifiers(
-        boolean shift,
-        List<ConditionChecker.Condition> conditions,
-        long offsetX,
-        long offsetY,
-        long offsetZ,
-        SelfAlignment selfAlignX,
-        VerticalAlignment selfAlignY,
-        Margins margins,
-        SizeConstraints sizeConstraints,
-        double scaleX,
-        double scaleY,
-        double rotation,
-        double pivotX,
-        double pivotY,
-        double opacity,
-        boolean visible,
-        OverflowPolicy overflow
-    ) {
+    public TipModifiers {
         requirePositiveFinite(scaleX, "scaleX");
         requirePositiveFinite(scaleY, "scaleY");
         requireFinite(rotation, "rotation");
         requireUnitInterval(pivotX, "pivotX");
         requireUnitInterval(pivotY, "pivotY");
         requireUnitInterval(opacity, "opacity");
-        this.shift = shift;
-        this.conditions = List.copyOf(Objects.requireNonNull(
-            conditions,
-            "conditions"
-        ));
-        this.offsetX = offsetX;
-        this.offsetY = offsetY;
-        this.offsetZ = offsetZ;
-        this.selfAlignX = Objects.requireNonNull(selfAlignX, "selfAlignX");
-        this.selfAlignY = Objects.requireNonNull(selfAlignY, "selfAlignY");
-        this.margins = Objects.requireNonNull(margins, "margins");
-        this.sizeConstraints = Objects.requireNonNull(
-            sizeConstraints,
-            "sizeConstraints"
-        );
-        this.scaleX = scaleX;
-        this.scaleY = scaleY;
-        this.rotation = rotation;
-        this.pivotX = pivotX;
-        this.pivotY = pivotY;
-        this.opacity = opacity;
-        this.visible = visible;
-        this.overflow = Objects.requireNonNull(overflow, "overflow");
+        conditions = List.copyOf(conditions);
     }
 
-    public TipModifiers(
-        boolean shift,
-        long offsetZ,
-        SelfAlignment selfAlignment
-    ) {
-        this(
-            shift,
-            List.of(),
-            0,
-            0,
-            offsetZ,
-            selfAlignment,
-            VerticalAlignment.INHERIT,
-            Margins.ZERO,
-            SizeConstraints.NONE,
-            1.0,
-            1.0,
-            0.0,
-            0.5,
-            0.5,
-            1.0,
-            true,
-            OverflowPolicy.NONE
-        );
-    }
-
-    public TipModifiers(boolean shift, long offsetZ) {
-        this(shift, offsetZ, SelfAlignment.INHERIT);
-    }
-
-    public TipModifiers withConditions(
-        List<ConditionChecker.Condition> newConditions
-    ) {
+    public TipModifiers withConditions(List<ConditionChecker.Condition> newConditions) {
         return new TipModifiers(
             shift,
             newConditions,
@@ -149,7 +76,8 @@ public record TipModifiers(
             pivotY,
             opacity,
             visible,
-            overflow
+            overflow,
+            animation
         );
     }
 
@@ -171,7 +99,8 @@ public record TipModifiers(
             pivotY,
             opacity,
             visible,
-            overflow
+            overflow,
+            animation
         );
     }
 
@@ -193,40 +122,32 @@ public record TipModifiers(
             pivotY,
             opacity,
             visible,
-            overflow
+            overflow,
+            animation
         );
     }
 
-    /**
-     * 保留旧 API 名称，等价于水平自对齐。
-     */
-    public SelfAlignment selfAlignment() {
-        return selfAlignX;
-    }
-
-    private static void requirePositiveFinite(double value, String property) {
+    static void requirePositiveFinite(double value, String property) {
         requireFinite(value, property);
         if (value <= 0.0) {
             throw new IllegalArgumentException(property + " must be greater than 0");
         }
     }
 
-    private static void requireUnitInterval(double value, String property) {
+    static void requireUnitInterval(double value, String property) {
         requireFinite(value, property);
         if (value < 0.0 || value > 1.0) {
             throw new IllegalArgumentException(property + " must be between 0 and 1");
         }
     }
 
-    private static void requireFinite(double value, String property) {
+    static void requireFinite(double value, String property) {
         if (!Double.isFinite(value)) {
             throw new IllegalArgumentException(property + " must be finite");
         }
     }
 
-    /**
-     * 节点自身的水平对齐方式。
-     */
+    /// 节点自身的水平对齐方式。
     public enum SelfAlignment {
         INHERIT,
         LEFT,
@@ -234,9 +155,7 @@ public record TipModifiers(
         RIGHT
     }
 
-    /**
-     * 节点自身的垂直对齐方式。
-     */
+    /// 节点自身的垂直对齐方式。
     public enum VerticalAlignment {
         INHERIT,
         TOP,
@@ -244,16 +163,12 @@ public record TipModifiers(
         BOTTOM
     }
 
-    /**
-     * 节点四边的外边距，允许使用负值。
-     */
+    /// 节点四边的外边距，允许使用负值。
     public record Margins(long top, long right, long bottom, long left) {
         public static final Margins ZERO = new Margins(0, 0, 0, 0);
     }
 
-    /**
-     * 节点的可选固定、最小与最大尺寸约束。
-     */
+    /// 节点的可选固定、最小与最大尺寸约束。
     public record SizeConstraints(
         @Nullable Long width,
         @Nullable Long height,
@@ -262,14 +177,7 @@ public record TipModifiers(
         @Nullable Long maxWidth,
         @Nullable Long maxHeight
     ) {
-        public static final SizeConstraints NONE = new SizeConstraints(
-            null,
-            null,
-            null,
-            null,
-            null,
-            null
-        );
+        public static final SizeConstraints NONE = new SizeConstraints(null, null, null, null, null, null);
 
         public SizeConstraints {
             requireNonNegative(width, "width");
@@ -282,14 +190,9 @@ public record TipModifiers(
             requireOrdered(minHeight, maxHeight, "minHeight", "maxHeight");
         }
 
-        private static void requireNonNegative(
-            @Nullable Long value,
-            String property
-        ) {
+        private static void requireNonNegative(@Nullable Long value, String property) {
             if (value != null && value < 0) {
-                throw new IllegalArgumentException(
-                    property + " must be greater than or equal to 0"
-                );
+                throw new IllegalArgumentException(property + " must be greater than or equal to 0");
             }
         }
 

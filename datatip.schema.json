@@ -18,6 +18,63 @@
   },
   "additionalProperties": false,
   "$defs": {
+      "panelBackground": {
+          "type": "object",
+          "properties": {
+              "type": {
+                  "enum": [
+                      "none",
+                      "solid",
+                      "gradient"
+                  ]
+              },
+              "color": {
+                  "type": "string"
+              },
+              "startColor": {
+                  "type": "string"
+              },
+              "endColor": {
+                  "type": "string"
+              }
+          },
+          "additionalProperties": false
+      },
+      "panelBorder": {
+          "type": "object",
+          "properties": {
+              "type": {
+                  "enum": [
+                      "none",
+                      "solid"
+                  ]
+              },
+              "color": {
+                  "type": "string"
+              },
+              "thickness": {
+                  "type": "integer",
+                  "minimum": 0
+              }
+          },
+          "additionalProperties": false
+      },
+      "panel": {
+          "type": "object",
+          "properties": {
+              "background": {
+                  "$ref": "#/$defs/panelBackground"
+              },
+              "border": {
+                  "$ref": "#/$defs/panelBorder"
+              },
+              "padding": {
+                  "type": "integer",
+                  "minimum": 0
+              }
+          },
+          "additionalProperties": false
+      },
     "color": {
       "oneOf": [
         {
@@ -120,9 +177,36 @@
         }
       }
     },
+      "conditionBranch": {
+          "$ref": "#/$defs/conditions",
+          "minProperties": 1
+      },
+      "conditionGroup": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+              "$ref": "#/$defs/conditionBranch"
+          }
+      },
     "conditions": {
       "type": "object",
       "properties": {
+          "and": {
+              "$ref": "#/$defs/conditionGroup"
+          },
+          "or": {
+              "$ref": "#/$defs/conditionGroup"
+          },
+          "not": {
+              "$ref": "#/$defs/conditionBranch"
+          },
+          "expression": {
+              "type": "string",
+              "minLength": 1,
+              "examples": [
+                  "count >= 16"
+              ]
+          },
         "dimension": {
           "type": "string"
         },
@@ -248,6 +332,14 @@
             }
           ]
         },
+          "rarity": {
+              "enum": [
+                  "common",
+                  "uncommon",
+                  "rare",
+                  "epic"
+              ]
+          },
         "enchanted": {
           "type": "boolean"
         },
@@ -257,7 +349,7 @@
         "count": {
           "type": "number"
         },
-          "item_tag": {
+          "component": {
               "type": "string"
           },
         "nbt": {
@@ -277,6 +369,27 @@
               }
             }
           ]
+        },
+          "custom_data": {
+              "oneOf": [
+                  {
+                      "type": "string"
+                  },
+                  {
+                      "type": "object",
+                      "additionalProperties": {
+                          "type": [
+                              "string",
+                              "number",
+                              "boolean",
+                              "null"
+                          ]
+                      }
+                  }
+              ]
+          },
+          "item_tag": {
+              "type": "string"
         }
       },
       "additionalProperties": true
@@ -306,11 +419,1067 @@
       },
       "additionalProperties": false
     },
+      "gridColumns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 256,
+          "items": {
+              "oneOf": [
+                  {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 2147483647
+                  },
+                  {
+                      "const": "auto"
+                  },
+                  {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]*fr$"
+                  }
+              ]
+          }
+      },
+      "animationPose": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+              "offsetX": {
+                  "type": "number",
+                  "default": 0
+              },
+              "offsetY": {
+                  "type": "number",
+                  "default": 0
+              },
+              "scale": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "default": 1
+              },
+              "scaleX": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+              },
+              "scaleY": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+              },
+              "rotation": {
+                  "type": "number",
+                  "default": 0
+              },
+              "opacity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 1
+              }
+          }
+      },
+      "animationKeyframe": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+              "at": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+              },
+              "easing": {
+                  "enum": [
+                      "linear",
+                      "ease_in",
+                      "ease_out",
+                      "ease_in_out"
+                  ]
+              },
+              "offsetX": {
+                  "type": "number",
+                  "default": 0
+              },
+              "offsetY": {
+                  "type": "number",
+                  "default": 0
+              },
+              "scale": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "default": 1
+              },
+              "scaleX": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+              },
+              "scaleY": {
+                  "type": "number",
+                  "exclusiveMinimum": 0
+              },
+              "rotation": {
+                  "type": "number",
+                  "default": 0
+              },
+              "opacity": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1,
+                  "default": 1
+              }
+          },
+          "required": [
+              "at"
+          ]
+      },
+      "animation": {
+          "type": "object",
+          "if": {
+              "required": [
+                  "keyframes"
+              ]
+          },
+          "then": {
+              "not": {
+                  "anyOf": [
+                      {
+                          "required": [
+                              "from"
+                          ]
+                      },
+                      {
+                          "required": [
+                              "to"
+                          ]
+                      }
+                  ]
+              }
+          },
+          "description": "Local visual transform sampled from the hover clock. Durations are in seconds.",
+          "additionalProperties": false,
+          "properties": {
+              "duration": {
+                  "type": "number",
+                  "exclusiveMinimum": 0,
+                  "default": 0.3
+              },
+              "delay": {
+                  "type": "number",
+                  "minimum": 0,
+                  "default": 0
+              },
+              "easing": {
+                  "enum": [
+                      "linear",
+                      "ease_in",
+                      "ease_out",
+                      "ease_in_out"
+                  ],
+                  "default": "ease_out"
+              },
+              "repeat": {
+                  "enum": [
+                      "once",
+                      "loop",
+                      "ping_pong"
+                  ],
+                  "default": "once"
+              },
+              "keyframes": {
+                  "type": "array",
+                  "minItems": 2,
+                  "description": "Strictly increasing at values from 0 to 1. Easing applies to the following segment.",
+                  "items": {
+                      "$ref": "#/$defs/animationKeyframe"
+                  }
+              },
+              "from": {
+                  "$ref": "#/$defs/animationPose"
+              },
+              "to": {
+                  "$ref": "#/$defs/animationPose"
+              }
+          }
+      },
+      "bindingExpression": {
+          "type": "string",
+          "pattern": "\\S",
+          "description": "Expression without outer braces."
+      },
+      "bindings": {
+          "type": "object",
+          "properties": {
+              "visible": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "offsetX": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "offsetY": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "offsetZ": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "scale": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "scaleX": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "scaleY": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "rotation": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "pivotX": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "pivotY": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "opacity": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "margin": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "marginTop": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "marginRight": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "marginBottom": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "marginLeft": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "color": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "maxWidth": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "lineHeight": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "bold": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "italic": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "underlined": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "strikethrough": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "shadow": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "progress": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "width": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "height": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "colorFg": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "colorBg": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "padding": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "gap": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "columns": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "phase": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "cycleSeconds": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "fillWidth": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "rowGap": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "columnGap": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "equalWidth": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "size": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "showCount": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "showDurability": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "showLabel": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "labelColor": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "rotationSpeed": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "autoRotate": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "showLabels": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "showValues": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "titleColor": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "valueColor": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "zeroLineColor": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "thickness": {
+                  "$ref": "#/$defs/bindingExpression"
+              },
+              "animSpeed": {
+                  "$ref": "#/$defs/bindingExpression"
+              }
+          },
+          "additionalProperties": {
+              "$ref": "#/$defs/bindingExpression"
+          }
+      },
     "content": {
       "type": "object",
-      "required": [
-        "type"
+        "allOf": [
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "enum": [
+                                "block",
+                                "entity",
+                                "atlas",
+                                "image"
+                            ]
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "label": {
+                            "not": {
+                                "type": "object",
+                                "required": [
+                                    "type"
+                                ],
+                                "properties": {
+                                    "type": {
+                                        "const": "auto"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "enum": [
+                                "text"
+                            ]
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "bindings": {
+                            "propertyNames": {
+                                "enum": [
+                                    "visible",
+                                    "offsetX",
+                                    "offsetY",
+                                    "offsetZ",
+                                    "scale",
+                                    "scaleX",
+                                    "scaleY",
+                                    "rotation",
+                                    "pivotX",
+                                    "pivotY",
+                                    "opacity",
+                                    "margin",
+                                    "marginTop",
+                                    "marginRight",
+                                    "marginBottom",
+                                    "marginLeft",
+                                    "color",
+                                    "maxWidth",
+                                    "lineHeight",
+                                    "bold",
+                                    "italic",
+                                    "underlined",
+                                    "strikethrough",
+                                    "shadow"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "enum": [
+                                "progress"
+                            ]
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "bindings": {
+                            "propertyNames": {
+                                "enum": [
+                                    "visible",
+                                    "offsetX",
+                                    "offsetY",
+                                    "offsetZ",
+                                    "scale",
+                                    "scaleX",
+                                    "scaleY",
+                                    "rotation",
+                                    "pivotX",
+                                    "pivotY",
+                                    "opacity",
+                                    "margin",
+                                    "marginTop",
+                                    "marginRight",
+                                    "marginBottom",
+                                    "marginLeft",
+                                    "progress",
+                                    "width",
+                                    "height",
+                                    "colorFg",
+                                    "colorBg",
+                                    "showLabel",
+                                    "labelColor",
+                                    "animSpeed"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "enum": [
+                                "vbox"
+                            ]
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "bindings": {
+                            "propertyNames": {
+                                "enum": [
+                                    "visible",
+                                    "offsetX",
+                                    "offsetY",
+                                    "offsetZ",
+                                    "scale",
+                                    "scaleX",
+                                    "scaleY",
+                                    "rotation",
+                                    "pivotX",
+                                    "pivotY",
+                                    "opacity",
+                                    "margin",
+                                    "marginTop",
+                                    "marginRight",
+                                    "marginBottom",
+                                    "marginLeft",
+                                    "padding",
+                                    "gap"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "enum": [
+                                "grid"
+                            ]
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "bindings": {
+                            "propertyNames": {
+                                "enum": [
+                                    "visible",
+                                    "offsetX",
+                                    "offsetY",
+                                    "offsetZ",
+                                    "scale",
+                                    "scaleX",
+                                    "scaleY",
+                                    "rotation",
+                                    "pivotX",
+                                    "pivotY",
+                                    "opacity",
+                                    "margin",
+                                    "marginTop",
+                                    "marginRight",
+                                    "marginBottom",
+                                    "marginLeft",
+                                    "padding",
+                                    "gap",
+                                    "rowGap",
+                                    "columnGap"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "const": "grid"
+                        }
+                    }
+                },
+                "then": {
+                    "required": [
+                        "children"
+                    ],
+                    "properties": {
+                        "columns": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 256
+                        },
+                        "children": {
+                            "items": {
+                                "dependentRequired": {
+                                    "row": [
+                                        "column"
+                                    ],
+                                    "column": [
+                                        "row"
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "enum": [
+                                "hbox"
+                            ]
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "bindings": {
+                            "propertyNames": {
+                                "enum": [
+                                    "visible",
+                                    "offsetX",
+                                    "offsetY",
+                                    "offsetZ",
+                                    "scale",
+                                    "scaleX",
+                                    "scaleY",
+                                    "rotation",
+                                    "pivotX",
+                                    "pivotY",
+                                    "opacity",
+                                    "margin",
+                                    "marginTop",
+                                    "marginRight",
+                                    "marginBottom",
+                                    "marginLeft",
+                                    "padding",
+                                    "gap",
+                                    "equalWidth",
+                                    "columns"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "enum": [
+                                "stack"
+                            ]
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "bindings": {
+                            "propertyNames": {
+                                "enum": [
+                                    "visible",
+                                    "offsetX",
+                                    "offsetY",
+                                    "offsetZ",
+                                    "scale",
+                                    "scaleX",
+                                    "scaleY",
+                                    "rotation",
+                                    "pivotX",
+                                    "pivotY",
+                                    "opacity",
+                                    "margin",
+                                    "marginTop",
+                                    "marginRight",
+                                    "marginBottom",
+                                    "marginLeft",
+                                    "padding"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "enum": [
+                                "item"
+                            ]
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "bindings": {
+                            "propertyNames": {
+                                "enum": [
+                                    "visible",
+                                    "offsetX",
+                                    "offsetY",
+                                    "offsetZ",
+                                    "scale",
+                                    "scaleX",
+                                    "scaleY",
+                                    "rotation",
+                                    "pivotX",
+                                    "pivotY",
+                                    "opacity",
+                                    "margin",
+                                    "marginTop",
+                                    "marginRight",
+                                    "marginBottom",
+                                    "marginLeft",
+                                    "size",
+                                    "showCount",
+                                    "showDurability",
+                                    "showLabel",
+                                    "labelColor"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "enum": [
+                                "block",
+                                "entity"
+                            ]
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "bindings": {
+                            "propertyNames": {
+                                "enum": [
+                                    "visible",
+                                    "offsetX",
+                                    "offsetY",
+                                    "offsetZ",
+                                    "scale",
+                                    "scaleX",
+                                    "scaleY",
+                                    "rotation",
+                                    "pivotX",
+                                    "pivotY",
+                                    "opacity",
+                                    "margin",
+                                    "marginTop",
+                                    "marginRight",
+                                    "marginBottom",
+                                    "marginLeft",
+                                    "size",
+                                    "rotationSpeed",
+                                    "autoRotate",
+                                    "showLabel"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "enum": [
+                                "image",
+                                "atlas"
+                            ]
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "bindings": {
+                            "propertyNames": {
+                                "enum": [
+                                    "visible",
+                                    "offsetX",
+                                    "offsetY",
+                                    "offsetZ",
+                                    "scale",
+                                    "scaleX",
+                                    "scaleY",
+                                    "rotation",
+                                    "pivotX",
+                                    "pivotY",
+                                    "opacity",
+                                    "margin",
+                                    "marginTop",
+                                    "marginRight",
+                                    "marginBottom",
+                                    "marginLeft",
+                                    "width",
+                                    "height",
+                                    "showLabel"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "enum": [
+                                "chart"
+                            ]
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "bindings": {
+                            "propertyNames": {
+                                "enum": [
+                                    "visible",
+                                    "offsetX",
+                                    "offsetY",
+                                    "offsetZ",
+                                    "scale",
+                                    "scaleX",
+                                    "scaleY",
+                                    "rotation",
+                                    "pivotX",
+                                    "pivotY",
+                                    "opacity",
+                                    "margin",
+                                    "marginTop",
+                                    "marginRight",
+                                    "marginBottom",
+                                    "marginLeft",
+                                    "width",
+                                    "height",
+                                    "showLabels",
+                                    "showValues",
+                                    "titleColor",
+                                    "labelColor",
+                                    "valueColor",
+                                    "zeroLineColor"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "enum": [
+                                "spacer"
+                            ]
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "bindings": {
+                            "propertyNames": {
+                                "enum": [
+                                    "visible",
+                                    "offsetX",
+                                    "offsetY",
+                                    "offsetZ",
+                                    "scale",
+                                    "scaleX",
+                                    "scaleY",
+                                    "rotation",
+                                    "pivotX",
+                                    "pivotY",
+                                    "opacity",
+                                    "margin",
+                                    "marginTop",
+                                    "marginRight",
+                                    "marginBottom",
+                                    "marginLeft",
+                                    "width",
+                                    "height",
+                                    "fillWidth"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "enum": [
+                                "divider"
+                            ]
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "bindings": {
+                            "propertyNames": {
+                                "enum": [
+                                    "visible",
+                                    "offsetX",
+                                    "offsetY",
+                                    "offsetZ",
+                                    "scale",
+                                    "scaleX",
+                                    "scaleY",
+                                    "rotation",
+                                    "pivotX",
+                                    "pivotY",
+                                    "opacity",
+                                    "margin",
+                                    "marginTop",
+                                    "marginRight",
+                                    "marginBottom",
+                                    "marginLeft",
+                                    "color",
+                                    "thickness",
+                                    "width"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "enum": [
+                                "cycle_text"
+                            ]
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "bindings": {
+                            "propertyNames": {
+                                "enum": [
+                                    "visible",
+                                    "offsetX",
+                                    "offsetY",
+                                    "offsetZ",
+                                    "scale",
+                                    "scaleX",
+                                    "scaleY",
+                                    "rotation",
+                                    "pivotX",
+                                    "pivotY",
+                                    "opacity",
+                                    "margin",
+                                    "marginTop",
+                                    "marginRight",
+                                    "marginBottom",
+                                    "marginLeft",
+                                    "maxWidth",
+                                    "lineHeight",
+                                    "bold",
+                                    "italic",
+                                    "underlined",
+                                    "strikethrough",
+                                    "shadow",
+                                    "cycleSeconds",
+                                    "phase"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "enum": [
+                                "typewriter"
+                            ]
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "bindings": {
+                            "propertyNames": {
+                                "enum": [
+                                    "visible",
+                                    "offsetX",
+                                    "offsetY",
+                                    "offsetZ",
+                                    "scale",
+                                    "scaleX",
+                                    "scaleY",
+                                    "rotation",
+                                    "pivotX",
+                                    "pivotY",
+                                    "opacity",
+                                    "margin",
+                                    "marginTop",
+                                    "marginRight",
+                                    "marginBottom",
+                                    "marginLeft",
+                                    "color",
+                                    "lineHeight",
+                                    "bold",
+                                    "italic",
+                                    "underlined",
+                                    "strikethrough",
+                                    "shadow"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "enum": [
+                                "carousel",
+                                "switch"
+                            ]
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "bindings": {
+                            "propertyNames": {
+                                "enum": [
+                                    "visible",
+                                    "offsetX",
+                                    "offsetY",
+                                    "offsetZ",
+                                    "scale",
+                                    "scaleX",
+                                    "scaleY",
+                                    "rotation",
+                                    "pivotX",
+                                    "pivotY",
+                                    "opacity",
+                                    "margin",
+                                    "marginTop",
+                                    "marginRight",
+                                    "marginBottom",
+                                    "marginLeft"
+                                ]
+                            }
+                        }
+                    }
+                }
+            },
+            {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "const": "switch"
+                        }
+                    }
+                },
+                "then": {
+                    "required": [
+                        "cases"
+                    ]
+                }
+            }
       ],
+        "required": [
+            "type"
+        ],
       "properties": {
         "type": {
           "type": "string",
@@ -327,13 +1496,23 @@
             "progress",
             "vbox",
             "hbox",
+              "grid",
             "carousel",
+              "switch",
             "typewriter",
             "image",
               "chart",
               "stack"
           ]
         },
+          "panel": {
+              "$ref": "#/$defs/panel"
+          },
+          "theme": {
+              "type": "string",
+              "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$",
+              "description": "Theme ID for this node and its descendants, e.g. example:legendary."
+          },
         "conditions": {
           "$ref": "#/$defs/conditions"
         },
@@ -457,8 +1636,8 @@
           "trans": false,
           "offsetZ": {
               "type": "integer",
-              "minimum": -9223372036854776000,
-              "maximum": 9223372036854776000
+              "minimum": -9223372036854775808,
+              "maximum": 9223372036854775807
           },
           "selfAlignX": {
               "enum": [
@@ -503,6 +1682,14 @@
             "$ref": "#/$defs/content"
           }
         },
+          "cases": {
+              "type": "array",
+              "minItems": 1,
+              "description": "First matching component wins. Only the final component may omit conditions.",
+              "items": {
+                  "$ref": "#/$defs/content"
+              }
+          },
         "frames": {
           "type": "array",
           "items": {
@@ -587,6 +1774,11 @@
               "type": "integer",
               "minimum": 0
         },
+          "equalWidth": {
+              "type": "boolean",
+              "default": false,
+              "description": "Use equal-width cells across HBox rows."
+          },
         "gap": {
           "type": "integer",
             "minimum": 0
@@ -609,13 +1801,13 @@
         },
         "offsetX": {
           "type": "integer",
-            "minimum": -9223372036854776000,
-            "maximum": 9223372036854776000
+            "minimum": -9223372036854775808,
+            "maximum": 9223372036854775807
         },
         "offsetY": {
           "type": "integer",
-            "minimum": -9223372036854776000,
-            "maximum": 9223372036854776000
+            "minimum": -9223372036854775808,
+            "maximum": 9223372036854775807
         },
         "item": {
           "type": "string"
@@ -643,7 +1835,39 @@
           "type": "boolean"
         },
         "label": {
-          "$ref": "#/$defs/localizedValue"
+            "description": "A nested component. Use type auto for the item name or progress percentage. Legacy localized text is converted to a text node.",
+            "if": {
+                "type": "object",
+                "required": [
+                    "type"
+                ]
+            },
+            "then": {
+                "if": {
+                    "properties": {
+                        "type": {
+                            "const": "auto"
+                        }
+                    }
+                },
+                "then": {
+                    "properties": {
+                        "type": {
+                            "const": "auto"
+                        },
+                        "color": {
+                            "$ref": "#/$defs/color"
+                        }
+                    },
+                    "additionalProperties": false
+                },
+                "else": {
+                    "$ref": "#/$defs/content"
+                }
+            },
+            "else": {
+                "$ref": "#/$defs/localizedValue"
+            }
         },
         "labelColor": {
           "$ref": "#/$defs/color"
@@ -654,6 +1878,9 @@
         "autoRotate": {
           "type": "boolean"
         },
+          "bindings": {
+              "$ref": "#/$defs/bindings"
+          },
         "progress": {
           "type": "number"
         },
@@ -699,6 +1926,55 @@
           "margin": {
               "type": "integer"
         },
+          "columns": {
+              "type": "integer",
+              "minimum": 0
+          },
+          "cellBorder": {
+              "$ref": "#/$defs/color"
+          },
+          "cellPadding": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+          },
+          "columnWidths": {
+              "$ref": "#/$defs/gridColumns"
+          },
+          "rowGap": {
+              "type": "integer",
+              "minimum": 0
+          },
+          "columnGap": {
+              "type": "integer",
+              "minimum": 0
+          },
+          "row": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4095
+          },
+          "column": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+          },
+          "rowSpan": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4096,
+              "default": 1
+          },
+          "columnSpan": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 256,
+              "default": 1
+          },
+          "fillWidth": {
+              "type": "boolean",
+              "default": false
+          },
         "widthMode": {
           "enum": [
             "fixed",
@@ -742,6 +2018,7 @@
           "minimum": 0
         },
         "loop": {
+            "description": "Restart after the last line and its pause while hovered.",
           "type": "boolean"
         },
         "u": {
@@ -784,6 +2061,9 @@
               "type": "number",
               "minimum": 0,
               "maximum": 1
+          },
+          "animation": {
+              "$ref": "#/$defs/animation"
           },
           "opacity": {
               "type": "number",
@@ -838,11 +2118,11 @@
     },
     "legacyObject": {
       "type": "object",
-      "not": {
-        "required": [
-          "type"
-        ]
-      },
+        "not": {
+            "required": [
+                "type"
+            ]
+        },
       "required": [
         "text"
       ],

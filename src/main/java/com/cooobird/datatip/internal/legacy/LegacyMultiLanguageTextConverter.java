@@ -1,28 +1,27 @@
 package com.cooobird.datatip.internal.legacy;
 
+import com.cooobird.datatip.api.TipContent;
 import com.cooobird.datatip.api.content.BaseTextContent;
 import com.cooobird.datatip.api.content.TextContent;
-import com.cooobird.datatip.api.content.VBoxContent;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
-/**
- * 旧格式多语言文本转换器。
- */
+/// 旧格式多语言文本转换器。
 final class LegacyMultiLanguageTextConverter {
     private LegacyMultiLanguageTextConverter() {
     }
 
-    static void convert(JsonObject textObj, VBoxContent vbox, LegacyTextStyle topStyle) {
+    static void convert(JsonObject textObj, List<TipContent> children, LegacyTextStyle topStyle) {
         if (hasStyledLines(textObj)) {
-            convertStyled(textObj, vbox, topStyle);
+            convertStyled(textObj, children, topStyle);
         } else {
-            convertPlain(textObj, vbox, topStyle);
+            convertPlain(textObj, children, topStyle);
         }
     }
 
@@ -40,7 +39,7 @@ final class LegacyMultiLanguageTextConverter {
         return false;
     }
 
-    private static void convertStyled(JsonObject textObj, VBoxContent vbox, LegacyTextStyle topStyle) {
+    private static void convertStyled(JsonObject textObj, List<TipContent> children, LegacyTextStyle topStyle) {
         JsonArray longestArray = findLongestArray(textObj);
         if (longestArray == null) {
             return;
@@ -50,7 +49,7 @@ final class LegacyMultiLanguageTextConverter {
             Map<String, BaseTextContent.LangStyle> lineLangStyles = collectLineLangStyles(textObj, i, topStyle);
 
             if (!lineLangStyles.isEmpty()) {
-                vbox.addChild(TextContent.ofLangStyled(lineLangStyles));
+                children.add(TextContent.ofLangStyled(lineLangStyles));
             }
         }
     }
@@ -111,7 +110,7 @@ final class LegacyMultiLanguageTextConverter {
         }
     }
 
-    private static void convertPlain(JsonObject textObj, VBoxContent vbox, LegacyTextStyle topStyle) {
+    private static void convertPlain(JsonObject textObj, List<TipContent> children, LegacyTextStyle topStyle) {
         Map<String, String> langMap = new HashMap<>();
         for (Map.Entry<String, JsonElement> langEntry : textObj.entrySet()) {
             String text = extractPlainLanguageText(langEntry.getValue());
@@ -121,14 +120,7 @@ final class LegacyMultiLanguageTextConverter {
         }
 
         if (!langMap.isEmpty()) {
-            vbox.addChild(TextContent.ofLang(
-                langMap,
-                topStyle.color(),
-                topStyle.bold(),
-                topStyle.italic(),
-                topStyle.underlined(),
-                topStyle.strikethrough()
-            ));
+            children.add(TextContent.ofLang(langMap, topStyle.appearance()));
         }
     }
 

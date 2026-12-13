@@ -7,27 +7,37 @@ import com.cooobird.datatip.api.render.RenderCommandPipeline;
 import com.cooobird.datatip.api.render.RenderTransform;
 
 import java.util.List;
-import java.util.Objects;
 
-/**
- * 将公共节点修饰符统一应用到一次准备完成的布局。
- *
- * <p>该类只改变 DataTip 组件内部的几何与命令树，不参与原版 Tooltip 的<br>
- * 定位、鼠标锚点、背景或边框绘制。</p>
- */
+/// 将公共节点修饰符统一应用到一次准备完成的布局。
+///
+/// 该类只改变 DataTip 组件内部的几何与命令树，不参与原版 Tooltip 的
+/// 定位、鼠标锚点、背景或边框绘制。
 public final class TipModifierLayout {
     private TipModifierLayout() {
     }
 
-    public static PreparedLayout apply(
-        PreparedLayout inner,
-        TipModifiers modifiers
-    ) {
-        Objects.requireNonNull(inner, "inner");
-        Objects.requireNonNull(modifiers, "modifiers");
+    public static PreparedLayout apply(PreparedLayout inner, TipModifiers modifiers) {
         if (!modifiers.visible()) return empty();
         if (modifiers.equals(TipModifiers.DEFAULT)) return inner;
 
+        if (!inner.fillsWidth()) return applyResolved(inner, modifiers);
+
+        var constraints = modifiers.sizeConstraints();
+        if (constraints.width() != null) {
+            return applyResolved(inner.allocateWidth(contentWidth(0, modifiers)), modifiers);
+        }
+        return applyResolved(inner, modifiers).withFillWidth(width ->
+            applyResolved(inner.allocateWidth(contentWidth(width, modifiers)), modifiers));
+    }
+
+    private static long contentWidth(int available, TipModifiers modifiers) {
+        var margins = modifiers.margins();
+        var constraints = modifiers.sizeConstraints();
+        long width = TipMath.subtract(available, TipMath.add(margins.left(), margins.right()));
+        return constrain(width, constraints.width(), constraints.minWidth(), constraints.maxWidth());
+    }
+
+    private static PreparedLayout applyResolved(PreparedLayout inner, TipModifiers modifiers) {
         TipRect innerAllocated = inner.allocatedBounds();
         long constrainedWidth = constrain(
             innerAllocated.width(),
@@ -72,39 +82,20 @@ public final class TipModifierLayout {
             margins.top()
         ).compose(contentTransform);
 
-        TipRect localClip = clipBounds(
-            inner,
-            constrainedWidth,
-            constrainedHeight,
-            modifiers.overflow()
-        );
+        TipRect localClip = clipBounds(inner, constrainedWidth, constrainedHeight, modifiers.overflow());
         TipRect contentVisual = localClip != null
             ? inner.visualBounds().intersection(localClip)
             : inner.visualBounds();
-        TipRect transformedVisual = contentTransform.transformBounds(
-            contentVisual
-        );
+        TipRect transformedVisual = contentTransform.transformBounds(contentVisual);
         TipRect transformedClip = localClip != null
             ? contentTransform.transformBounds(localClip)
             : null;
-        long flowRight = TipMath.add(
-            TipMath.add(margins.left(), constrainedWidth),
-            margins.right()
-        );
-        long flowBottom = TipMath.add(
-            TipMath.add(margins.top(), constrainedHeight),
-            margins.bottom()
-        );
+        long flowRight = TipMath.add(TipMath.add(margins.left(), constrainedWidth), margins.right());
+        long flowBottom = TipMath.add(TipMath.add(margins.top(), constrainedHeight), margins.bottom());
         long left = Math.min(0, Math.min(flowRight, transformedVisual.x()));
         long top = Math.min(0, Math.min(flowBottom, transformedVisual.y()));
-        long right = Math.max(
-            Math.max(0, flowRight),
-            transformedVisual.right()
-        );
-        long bottom = Math.max(
-            Math.max(0, flowBottom),
-            transformedVisual.bottom()
-        );
+        long right = Math.max(Math.max(0, flowRight), transformedVisual.right());
+        long bottom = Math.max(Math.max(0, flowBottom), transformedVisual.bottom());
         if (transformedClip != null) {
             left = Math.min(left, transformedClip.x());
             top = Math.min(top, transformedClip.y());
@@ -132,24 +123,9 @@ public final class TipModifierLayout {
             : null;
 
         RenderCommandPipeline source = inner.renderPlan();
-        RenderCommandPipeline transformedPlan = new RenderCommandPipeline(
-            RenderCommandGroup.transformedLayer(
-                0,
-                0,
-                normalized,
-                modifiers.opacity(),
-                localClip,
-                List.of(source.textRoot())
-            ),
-            RenderCommandGroup.transformedLayer(
-                0,
-                0,
-                normalized,
-                modifiers.opacity(),
-                localClip,
-                List.of(source.imageRoot())
-            )
-        );
+        var layer = RenderCommandGroup.transformedLayer(0, 0, normalized, modifiers.opacity(), localClip, List.of(source.root()));
+        if (modifiers.animation() != null) layer = layer.animated(modifiers.animation(), pivotX, pivotY);
+        RenderCommandPipeline transformedPlan = new RenderCommandPipeline(layer);
         TipRect allocated = new TipRect(0, 0, width, height);
         return PreparedLayout.create(
             allocated,
@@ -163,20 +139,11 @@ public final class TipModifierLayout {
         );
     }
 
-    /**
-     * 在内容测量前下发宽高约束，使文本等原生可换行内容按最终宽度准备。
-     */
-    public static TipPrepareContext childContext(
-        TipPrepareContext parent,
-        TipModifiers modifiers
-    ) {
+    /// 在内容测量前下发宽高约束，使文本等原生可换行内容按最终宽度准备。
+    public static TipPrepareContext childContext(TipPrepareContext parent, TipModifiers modifiers) {
         TipModifiers.SizeConstraints constraints = modifiers.sizeConstraints();
         TipMeasureSpec source = parent.measureSpec();
-        long hardWidth = constrainedHardMaximum(
-            source.hardMaxWidth(),
-            constraints.width(),
-            constraints.maxWidth()
-        );
+        long hardWidth = constrainedHardMaximum(source.hardMaxWidth(), constraints.width(), constraints.maxWidth());
         long hardHeight = constrainedHardMaximum(
             source.hardMaxHeight(),
             constraints.height(),
@@ -190,16 +157,7 @@ public final class TipModifierLayout {
                 ? hardWidth
                 : Math.min(softWidth, hardWidth);
         }
-        var layout = parent.layoutContext();
-        if (layout != null) {
-            layout = layout.withMaxWidth(
-                (int) Math.min(Integer.MAX_VALUE, hardWidth)
-            );
-        }
-        return new TipPrepareContext(
-            layout,
-            new TipMeasureSpec(softWidth, hardWidth, hardHeight)
-        );
+        return parent.withSpec(new TipMeasureSpec(softWidth, hardWidth, hardHeight));
     }
 
     public static PreparedLayout empty() {
@@ -214,35 +172,21 @@ public final class TipModifierLayout {
         );
     }
 
-    private static long constrain(
-        long natural,
-        Long fixed,
-        Long minimum,
-        Long maximum
-    ) {
+    private static long constrain(long natural, Long fixed, Long minimum, Long maximum) {
         long result = fixed != null ? fixed : natural;
         if (minimum != null) result = Math.max(result, minimum);
         if (maximum != null) result = Math.min(result, maximum);
         return result;
     }
 
-    private static long constrainedHardMaximum(
-        long parentMaximum,
-        Long fixed,
-        Long maximum
-    ) {
+    private static long constrainedHardMaximum(long parentMaximum, Long fixed, Long maximum) {
         long result = parentMaximum;
         if (fixed != null && fixed > 0) result = Math.min(result, fixed);
         if (maximum != null && maximum > 0) result = Math.min(result, maximum);
         return Math.max(1, result);
     }
 
-    private static double fitScale(
-        long naturalWidth,
-        long naturalHeight,
-        long targetWidth,
-        long targetHeight
-    ) {
+    private static double fitScale(long naturalWidth, long naturalHeight, long targetWidth, long targetHeight) {
         double x = naturalWidth > 0
             ? Math.min(1.0, (double) targetWidth / naturalWidth)
             : 1.0;
@@ -252,12 +196,7 @@ public final class TipModifierLayout {
         return Math.max(Double.MIN_NORMAL, Math.min(x, y));
     }
 
-    private static TipRect clipBounds(
-        PreparedLayout inner,
-        long width,
-        long height,
-        OverflowPolicy overflow
-    ) {
+    private static TipRect clipBounds(PreparedLayout inner, long width, long height, OverflowPolicy overflow) {
         if (overflow != OverflowPolicy.CLIP) {
             return inner.clipBounds().orElse(null);
         }

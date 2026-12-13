@@ -6,9 +6,7 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.Objects;
 
-/**
- * 使用物品身份、数量和不可变 NBT 快照构成的结构化指纹。
- */
+/// 使用物品身份、数量和不可变 NBT 快照构成的结构化指纹。
 public final class ItemStackFingerprint {
     private final Item item;
     private final int count;
@@ -20,7 +18,7 @@ public final class ItemStackFingerprint {
         int count,
         CompoundTag tag
     ) {
-        this.item = Objects.requireNonNull(item, "item");
+        this.item = item;
         this.count = count;
         this.tag = tag;
         this.hash = 31 * (31 * System.identityHashCode(item) + count)
@@ -28,7 +26,6 @@ public final class ItemStackFingerprint {
     }
 
     public static ItemStackFingerprint capture(ItemStack stack) {
-        Objects.requireNonNull(stack, "stack");
         return new ItemStackFingerprint(
             stack.getItem(),
             stack.getCount(),

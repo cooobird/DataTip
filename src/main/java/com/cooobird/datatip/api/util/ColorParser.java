@@ -2,9 +2,7 @@ package com.cooobird.datatip.api.util;
 
 import java.util.Locale;
 
-/**
- * 通用颜色解析工具。
- */
+/// 通用颜色解析工具。
 public final class ColorParser {
     public static final int WHITE = 0xFFFFFFFF;
     public static final int DEFAULT_TEXT = 0xFFAAAAAA;
@@ -46,9 +44,7 @@ public final class ColorParser {
         };
     }
 
-    /**
-     * 严格解析颜色，供必须显式拒绝无效配置的调用方使用。
-     */
+    /// 严格解析颜色，供必须显式拒绝无效配置的调用方使用。
     public static int parseStrict(String colorStr) {
         int marker = 0x01020304;
         int parsed = parse(colorStr, marker);

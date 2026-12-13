@@ -12,9 +12,7 @@ import net.minecraft.util.FormattedCharSequence;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 文本在准备阶段生成的稳定换行和绘制快照。
- */
+/// 文本在准备阶段生成的稳定换行和绘制快照。
 public final class PreparedTextLayout {
     private PreparedTextLayout() {
     }
@@ -28,9 +26,7 @@ public final class PreparedTextLayout {
         return prepareDynamic(content, context, text, ignored -> color);
     }
 
-    /**
-     * 准备颜色可随渲染时间变化的文本，布局结果仍只计算一次。
-     */
+    /// 准备颜色可随渲染时间变化的文本，布局结果仍只计算一次。
     public static PreparedLayout prepareDynamic(
         TextContent content,
         TipPrepareContext context,
@@ -41,12 +37,7 @@ public final class PreparedTextLayout {
         Font font = layoutContext.font();
         TipMeasureSpec spec = context.measureSpec();
 
-        TextBlock natural = layout(
-            content,
-            font,
-            text,
-            unboundedWidth(font, text, content.shadow())
-        );
+        TextBlock natural = layout(content, font, text, unboundedWidth(font, text, content.shadow()));
         if (natural.lines().isEmpty()) {
             return PreparedLayout.create(
                 TipRect.ZERO,
@@ -59,48 +50,20 @@ public final class PreparedTextLayout {
             );
         }
 
-        int preferredLimit = positiveMinimum(
-            content.maxWidth(),
-            toWidth(spec.softMaxWidth())
-        );
+        int preferredLimit = positiveMinimum(content.maxWidth(), toWidth(spec.softMaxWidth()));
         TextBlock preferred = preferredLimit > 0
             ? layout(content, font, text, preferredLimit)
             : natural;
-        int allocatedLimit = positiveMinimum(
-            preferredLimit,
-            toWidth(spec.hardMaxWidth())
-        );
-        TextBlock allocated = layout(
-            content,
-            font,
-            text,
-            allocatedLimit > 0 ? allocatedLimit : natural.width()
-        );
+        int allocatedLimit = positiveMinimum(preferredLimit, toWidth(spec.hardMaxWidth()));
+        TextBlock allocated = layout(content, font, text, allocatedLimit > 0 ? allocatedLimit : natural.width());
 
         List<PreparedLine> frozenLines = allocated.lines();
         OverlayCommandPayload payload = new OverlayCommandPayload(
             "text",
-            new VisibleTextDraw(
-                frozenLines,
-                font,
-                colorProvider,
-                content.shadow()
-            )
+            new VisibleTextDraw(frozenLines, font, colorProvider, content.shadow())
         );
-        TipRect allocatedBounds = new TipRect(
-            0,
-            0,
-            allocated.width(),
-            allocated.height()
-        );
-        RenderCommand command = RenderCommand.positioned(
-            RenderPhase.OVERLAY,
-            0,
-            0,
-            allocatedBounds,
-            null,
-            payload
-        );
+        TipRect allocatedBounds = new TipRect(0, 0, allocated.width(), allocated.height());
+        RenderCommand command = RenderCommand.positioned(RenderPhase.OVERLAY, 0, 0, allocatedBounds, null, payload);
         return PreparedLayout.create(
             new TipRect(0, 0, natural.width(), natural.height()),
             new TipSize(preferred.width(), preferred.height()),
@@ -108,19 +71,11 @@ public final class PreparedTextLayout {
             allocatedBounds,
             null,
             OverflowPolicy.WRAP,
-            new RenderCommandPipeline(
-                List.of(),
-                RenderCommandGroup.root(List.of(command))
-            )
+            new RenderCommandPipeline(RenderCommandGroup.root(List.of(command)))
         );
     }
 
-    private static TextBlock layout(
-        TextContent content,
-        Font font,
-        FormattedText text,
-        int totalLimit
-    ) {
+    private static TextBlock layout(TextContent content, Font font, FormattedText text, int totalLimit) {
         int shadowRight = content.shadow() ? 1 : 0;
         int shadowBottom = content.shadow() ? 1 : 0;
         int splitWidth = Math.max(1, totalLimit - shadowRight);
@@ -142,11 +97,7 @@ public final class PreparedTextLayout {
                 case CENTER -> (blockWidth - lineWidth) / 2;
                 case RIGHT -> blockWidth - lineWidth;
             };
-            lines.add(new PreparedLine(
-                split.get(index),
-                x,
-                (long) index * content.lineHeight()
-            ));
+            lines.add(new PreparedLine(split.get(index), x, (long) index * content.lineHeight()));
         }
 
         int flowHeight = saturatedMultiply(split.size(), content.lineHeight());
@@ -155,23 +106,12 @@ public final class PreparedTextLayout {
             font.lineHeight,
             shadowBottom
         );
-        return new TextBlock(
-            List.copyOf(lines),
-            blockWidth,
-            Math.max(flowHeight, visualBottom)
-        );
+        return new TextBlock(List.copyOf(lines), blockWidth, Math.max(flowHeight, visualBottom));
     }
 
-    private static int unboundedWidth(
-        Font font,
-        FormattedText text,
-        boolean shadow
-    ) {
+    private static int unboundedWidth(Font font, FormattedText text, boolean shadow) {
         long width = (long) font.width(text) + (shadow ? 1 : 0);
-        return (int) Math.max(
-            1,
-            Math.min(Integer.MAX_VALUE, width)
-        );
+        return TipMath.clamp(width, 1, Integer.MAX_VALUE);
     }
 
     private static int positiveMinimum(int first, int second) {
@@ -188,7 +128,7 @@ public final class PreparedTextLayout {
 
     private static int saturatedMultiply(int first, int second) {
         long result = (long) first * second;
-        return (int) Math.min(Integer.MAX_VALUE, Math.max(0, result));
+        return TipMath.clamp(result, 0, Integer.MAX_VALUE);
     }
 
     private static int saturatedAdd(int... values) {
@@ -199,11 +139,7 @@ public final class PreparedTextLayout {
         return (int) Math.max(0, result);
     }
 
-    private record PreparedLine(
-        FormattedCharSequence text,
-        int x,
-        long y
-    ) {
+    private record PreparedLine(FormattedCharSequence text, int x, long y) {
     }
 
     private record VisibleTextDraw(
@@ -214,7 +150,7 @@ public final class PreparedTextLayout {
     ) implements PreparedViewportDraw {
         @Override
         public void render(
-            com.cooobird.datatip.api.TipRenderContext context,
+            TipRenderContext context,
             int x,
             int y,
             float alpha,
@@ -228,10 +164,7 @@ public final class PreparedTextLayout {
             int visualHeight = font.lineHeight + (shadow ? 1 : 0);
             int first = lowerBound(lines, localTop - visualHeight + 1);
             int last = lowerBound(lines, localBottom);
-            int drawColor = TipRenderContext.applyAlpha(
-                colorProvider.color(context),
-                alpha
-            );
+            int drawColor = TipRenderContext.applyAlpha(colorProvider.color(context), alpha);
             for (int index = first; index < last; index++) {
                 PreparedLine line = lines.get(index);
                 context.graphics().drawString(
@@ -245,10 +178,7 @@ public final class PreparedTextLayout {
             }
         }
 
-        private static int lowerBound(
-            List<PreparedLine> lines,
-            long minimumY
-        ) {
+        private static int lowerBound(List<PreparedLine> lines, long minimumY) {
             int low = 0;
             int high = lines.size();
             while (low < high) {
@@ -264,22 +194,13 @@ public final class PreparedTextLayout {
     }
 
     private static int coordinate(long value) {
-        return (int) Math.max(
-            Integer.MIN_VALUE,
-            Math.min(Integer.MAX_VALUE, value)
-        );
+        return TipMath.clamp(value, Integer.MIN_VALUE, Integer.MAX_VALUE);
     }
 
-    private record TextBlock(
-        List<PreparedLine> lines,
-        int width,
-        int height
-    ) {
+    private record TextBlock(List<PreparedLine> lines, int width, int height) {
     }
 
-    /**
-     * 在实际绘制时解析整段文本颜色。
-     */
+    /// 在实际绘制时解析整段文本颜色。
     @FunctionalInterface
     public interface TextColorProvider {
         int color(TipRenderContext context);

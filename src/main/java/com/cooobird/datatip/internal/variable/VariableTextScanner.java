@@ -1,8 +1,6 @@
 package com.cooobird.datatip.internal.variable;
 
-/**
- * 变量文本扫描工具。
- */
+/// 变量文本扫描工具。
 final class VariableTextScanner {
     private VariableTextScanner() {
     }
@@ -20,22 +18,18 @@ final class VariableTextScanner {
     }
 
     static boolean containsExpression(String text) {
-        return text.contains("{") && text.contains("}") &&
-            (text.contains("?") || text.contains(">") || text.contains("<") ||
-                text.contains("==") || text.contains("!="));
+        return text.contains("{") && text.contains("}") && (text.contains("{=") || isExpression(text));
     }
 
     static boolean isExpression(String text) {
-        return text.contains("?") ||
-            text.contains(">") || text.contains("<") ||
-            text.contains("==") || text.contains("!=") ||
-            text.contains("&&") || text.contains("||");
+        return text.startsWith("=") || text.contains("|fixed") || text.contains("|percent")
+            || text.contains("|compact") || text.contains("?") || text.contains(">") || text.contains("<")
+            || text.contains("==") || text.contains("!=") || text.contains("&&") || text.contains("||");
     }
 
     static boolean isEventVariableName(String text) {
-        return !text.contains("?")
-            && !text.contains(">")
-            && !text.contains("<")
-            && !text.contains("nbt:");
+        return !isExpression(text)
+            && !text.contains("component:")
+            && !text.contains("custom_data:") && !text.contains("nbt:");
     }
 }

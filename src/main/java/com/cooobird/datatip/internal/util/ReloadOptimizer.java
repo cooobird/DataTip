@@ -8,12 +8,9 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.*;
 
-/**
- * 资源重载增量计划器。
- * <p>
- * 记录上一次 datatip 资源内容的稳定摘要，只让加载器重新解析新增、变更和删除的文件。
- * </p>
- */
+/// 资源重载增量计划器。
+///
+/// 记录上一次 datatip 资源内容的稳定摘要，只让加载器重新解析新增、变更和删除的文件。
 public final class ReloadOptimizer {
     private static final char[] HEX = "0123456789abcdef".toCharArray();
 
@@ -38,9 +35,9 @@ public final class ReloadOptimizer {
             String oldDigest = fileDigests.get(location);
 
             if (oldDigest == null) {
-                changedFiles.add(new ChangedFile(location, ChangeType.ADDED));
+                changedFiles.add(new ChangedFile(location, ChangeType.ADDED, newDigest));
             } else if (environmentChanged || !oldDigest.equals(newDigest)) {
-                changedFiles.add(new ChangedFile(location, ChangeType.UPDATED));
+                changedFiles.add(new ChangedFile(location, ChangeType.UPDATED, newDigest));
             } else {
                 unchangedFiles++;
             }
@@ -57,12 +54,9 @@ public final class ReloadOptimizer {
             changedFiles, deletedFiles, unchangedFiles, elements.size());
     }
 
-    public void commit(ReloadPlan plan, Map<ResourceLocation, JsonElement> elements) {
+    public void commit(ReloadPlan plan) {
         for (ChangedFile changedFile : plan.changedFiles()) {
-            JsonElement element = elements.get(changedFile.location());
-            if (element != null) {
-                fileDigests.put(changedFile.location(), contentDigest(element));
-            }
+            fileDigests.put(changedFile.location(), changedFile.digest());
         }
 
         for (ResourceLocation deletedFile : plan.deletedFiles()) {
@@ -94,7 +88,7 @@ public final class ReloadOptimizer {
         UPDATED
     }
 
-    public record ChangedFile(ResourceLocation location, ChangeType type) {
+    public record ChangedFile(ResourceLocation location, ChangeType type, String digest) {
     }
 
     public record ReloadPlan(
@@ -127,7 +121,7 @@ public final class ReloadOptimizer {
         }
 
         public boolean requiresReload() {
-            return firstLoad || !changedFiles.isEmpty() || !deletedFiles.isEmpty();
+            return firstLoad || environmentChanged || !changedFiles.isEmpty() || !deletedFiles.isEmpty();
         }
 
         public int addedFiles() {

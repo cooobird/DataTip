@@ -2,39 +2,39 @@ package com.cooobird.datatip.api.expression;
 
 import java.util.Map;
 
-/**
- * 表达式解析器。
- * <p>
- * 支持变量、比较、逻辑、算术和三元表达式，用于 tooltip 文本中的动态内容。
- * </p>
- *
- * @author cooobird
- * @since 1.2.0
- */
+/// 表达式解析器。
+///
+/// 支持变量、比较、逻辑、算术和三元表达式，用于 tooltip 文本中的动态内容。
+///
+/// @author cooobird
+/// @since 1.2.0
 public class ExpressionParser {
     private final ExpressionReader reader;
+    private final Map<String, String> variables;
 
-    /**
-     * 创建表达式解析器。
-     *
-     * @param expression 表达式字符串
-     */
+    /// 创建表达式解析器。
+    ///
+    /// @param expression 表达式字符串
     public ExpressionParser(String expression) {
-        this.reader = new ExpressionReader(expression);
+        this(expression, Map.of());
     }
 
-    /**
-     * 解析并求值表达式。
-     *
-     * @param expression 表达式字符串
-     * @param variables  变量映射
-     * @return 求值结果，可能是 Boolean、Number 或 String
-     */
+    private ExpressionParser(String expression, Map<String, String> variables) {
+        this.reader = new ExpressionReader(expression);
+        this.variables = variables;
+    }
+
+    /// 解析并求值表达式。
+    ///
+    /// @param expression 表达式字符串
+    /// @param variables  变量映射
+    /// @return 求值结果，可能是 Boolean、Number 或 String
     public static Object evaluate(String expression, Map<String, String> variables) {
         try {
-            String resolved = ExpressionVariables.resolve(expression, variables);
-            ExpressionParser parser = new ExpressionParser(resolved);
-            return parser.parseExpression();
+            ExpressionParser parser = new ExpressionParser(expression, variables);
+            Object value = parser.parseExpression();
+            parser.reader.skipWhitespace();
+            return parser.reader.peek() == '\0' ? value : expression;
         } catch (Exception e) {
             return expression;
         }
@@ -60,6 +60,7 @@ public class ExpressionParser {
 
                 return ExpressionValues.toBoolean(condition) ? trueValue : falseValue;
             }
+            throw new IllegalArgumentException("Missing alternative in conditional expression");
         }
 
         return condition;
@@ -75,6 +76,7 @@ public class ExpressionParser {
             reader.skipWhitespace();
             Object right = parseAnd();
             left = ExpressionOperations.or(left, right);
+            reader.skipWhitespace();
         }
 
         return left;
@@ -90,6 +92,7 @@ public class ExpressionParser {
             reader.skipWhitespace();
             Object right = parseEquality();
             left = ExpressionOperations.and(left, right);
+            reader.skipWhitespace();
         }
 
         return left;
@@ -152,6 +155,7 @@ public class ExpressionParser {
             left = op == '+'
                 ? ExpressionOperations.add(left, right)
                 : ExpressionOperations.subtract(left, right);
+            reader.skipWhitespace();
         }
 
         return left;
@@ -168,6 +172,7 @@ public class ExpressionParser {
             left = op == '*'
                 ? ExpressionOperations.multiply(left, right)
                 : ExpressionOperations.divide(left, right);
+            reader.skipWhitespace();
         }
 
         return left;
@@ -204,12 +209,17 @@ public class ExpressionParser {
             reader.skipWhitespace();
             Object value = parseExpression();
             reader.skipWhitespace();
-            if (reader.peek() == ')') {
-                reader.advance();
-            }
+            if (reader.advance() != ')') throw new IllegalArgumentException("Unclosed expression");
             return value;
         }
 
-        return reader.readIdentifier();
+        boolean wrapped = c == '{';
+        if (wrapped) reader.advance();
+        Object key = reader.readIdentifier();
+        if ("".equals(key)) throw new IllegalArgumentException("Missing expression operand");
+        if (wrapped && reader.advance() != '}') throw new IllegalArgumentException("Unclosed variable");
+        if (key instanceof String name && variables.containsKey(name))
+            return ExpressionVariables.operand(variables.get(name));
+        return key;
     }
 }

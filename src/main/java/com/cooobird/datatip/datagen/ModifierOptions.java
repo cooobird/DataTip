@@ -3,16 +3,23 @@ package com.cooobird.datatip.datagen;
 import com.cooobird.datatip.api.TipContent;
 import com.cooobird.datatip.api.condition.ConditionChecker;
 import com.cooobird.datatip.api.layout.OverflowPolicy;
+import com.cooobird.datatip.api.node.TipAnimation;
 import com.cooobird.datatip.api.node.TipModifiers;
 import com.cooobird.datatip.api.node.TipNode;
 
 import java.util.List;
-import java.util.Objects;
+import java.util.Locale;
+import java.util.Map;
 
-/**
- * 所有内容共享的节点选项；未设置的属性保留来源值。
- */
+/// 所有内容共享的节点选项；未设置的属性保留来源值。
 public final class ModifierOptions {
+    private Map<String, String> bindings;
+
+    public ModifierOptions bindings(Map<String, String> expressions) {
+        bindings = Map.copyOf(expressions);
+        return this;
+    }
+
     private Long width;
     private boolean widthSet;
 
@@ -106,12 +113,25 @@ public final class ModifierOptions {
     private Double pivotX;
     private Double pivotY;
     private Double opacity;
+    private TipAnimation animation;
+    private boolean animationSet;
+
+    public ModifierOptions animation(TipAnimation value) {
+        animation = value;
+        animationSet = true;
+        return this;
+    }
+
     private Boolean visible;
     private OverflowPolicy overflow;
 
     public ModifierOptions shift(boolean value) {
         shift = value;
         return this;
+    }
+
+    public ModifierOptions conditions(ConditionChecker.Condition... values) {
+        return conditions(List.of(values));
     }
 
     public ModifierOptions conditions(List<ConditionChecker.Condition> value) {
@@ -135,30 +155,30 @@ public final class ModifierOptions {
     }
 
     public ModifierOptions selfAlignX(TipModifiers.SelfAlignment value) {
-        selfAlignX = Objects.requireNonNull(value, "selfAlignX");
+        selfAlignX = value;
         return this;
     }
 
     public ModifierOptions selfAlignX(String value) {
-        return selfAlignX(TipModifiers.SelfAlignment.valueOf(value.toUpperCase(java.util.Locale.ROOT)));
+        return selfAlignX(TipModifiers.SelfAlignment.valueOf(value.toUpperCase(Locale.ROOT)));
     }
 
     public ModifierOptions selfAlignY(TipModifiers.VerticalAlignment value) {
-        selfAlignY = Objects.requireNonNull(value, "selfAlignY");
+        selfAlignY = value;
         return this;
     }
 
     public ModifierOptions selfAlignY(String value) {
-        return selfAlignY(TipModifiers.VerticalAlignment.valueOf(value.toUpperCase(java.util.Locale.ROOT)));
+        return selfAlignY(TipModifiers.VerticalAlignment.valueOf(value.toUpperCase(Locale.ROOT)));
     }
 
     public ModifierOptions margins(TipModifiers.Margins value) {
-        margins = Objects.requireNonNull(value, "margins");
+        margins = value;
         return this;
     }
 
     public ModifierOptions sizeConstraints(TipModifiers.SizeConstraints value) {
-        sizeConstraints = Objects.requireNonNull(value, "sizeConstraints");
+        sizeConstraints = value;
         return this;
     }
 
@@ -198,12 +218,12 @@ public final class ModifierOptions {
     }
 
     public ModifierOptions overflow(OverflowPolicy value) {
-        overflow = Objects.requireNonNull(value, "overflow");
+        overflow = value;
         return this;
     }
 
     public ModifierOptions overflow(String value) {
-        return overflow(OverflowPolicy.valueOf(value.toUpperCase(java.util.Locale.ROOT)));
+        return overflow(OverflowPolicy.valueOf(value.toUpperCase(Locale.ROOT)));
     }
 
     public ModifierOptions scale(double value) {
@@ -219,7 +239,6 @@ public final class ModifierOptions {
     }
 
     public TipModifiers apply(TipModifiers source) {
-        Objects.requireNonNull(source, "source");
         TipModifiers.SizeConstraints constraints = sizeConstraints != null ? sizeConstraints : source.sizeConstraints();
         constraints = new TipModifiers.SizeConstraints(
             widthSet ? width : constraints.width(),
@@ -246,7 +265,8 @@ public final class ModifierOptions {
             pivotY != null ? pivotY : source.pivotY(),
             opacity != null ? opacity : source.opacity(),
             visible != null ? visible : source.visible(),
-            overflow != null ? overflow : source.overflow()
+            overflow != null ? overflow : source.overflow(),
+            animationSet ? animation : source.animation()
         );
     }
 
@@ -255,10 +275,9 @@ public final class ModifierOptions {
     }
 
     public TipNode apply(TipContent content) {
-        Objects.requireNonNull(content, "content");
         if (content instanceof TipNode node) {
-            return TipNode.wrap(node.inner(), apply(node.modifiers()));
+            return new TipNode(node.inner(), apply(node.modifiers()), bindings == null ? node.bindings() : bindings);
         }
-        return TipNode.wrap(content, build());
+        return new TipNode(content, build(), bindings == null ? Map.of() : bindings);
     }
 }

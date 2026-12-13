@@ -1,8 +1,6 @@
 package com.cooobird.datatip.internal.condition;
 
-/**
- * 条件判断中的数字解析工具。
- */
+/// 条件判断中的数字解析工具。
 final class ConditionNumbers {
     private ConditionNumbers() {
     }

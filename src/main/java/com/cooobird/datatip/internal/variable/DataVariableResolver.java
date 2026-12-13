@@ -1,27 +1,20 @@
 package com.cooobird.datatip.internal.variable;
 
-import com.cooobird.datatip.api.condition.ComponentReaderRegistry;
-import com.cooobird.datatip.internal.nbt.NbtPathReader;
+import com.cooobird.datatip.api.condition.ItemComponentMatcher;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * 解析 Forge 1.20.1 的物品数据变量。
- */
-public final class DataVariableResolver {
+/// 解析 {component:path} 和 {custom_data:path} 变量。
+final class DataVariableResolver {
     private DataVariableResolver() {
     }
 
-    public static String resolve(String text, ItemStack stack) {
+    static String resolve(String text, ItemStack stack) {
         StringBuilder result = new StringBuilder();
         int i = 0;
         while (i < text.length()) {
             DataVariable dataVariable = read(text, i);
             if (dataVariable != null) {
-                String value = switch (dataVariable.source()) {
-                    case NBT -> NbtPathReader.readAsString(stack, dataVariable.path());
-                    case COMPONENT -> ComponentReaderRegistry.read(stack, dataVariable.path());
-                };
-                if (value != null) result.append(value);
+                result.append(resolveOne(stack, dataVariable));
                 i = dataVariable.endIndex() + 1;
                 continue;
             }
@@ -33,34 +26,40 @@ public final class DataVariableResolver {
     }
 
     private static DataVariable read(String text, int start) {
-        DataSource source;
-        int pathStart;
-        if (text.startsWith("{nbt:", start)) {
-            source = DataSource.NBT;
-            pathStart = start + 5;
-        } else if (text.startsWith("{custom_data:", start)) {
-            source = DataSource.NBT;
-            pathStart = start + 13;
-        } else if (text.startsWith("{component:", start)) {
-            source = DataSource.COMPONENT;
-            pathStart = start + 11;
-        } else {
+        if (text.charAt(start) != '{') {
             return null;
         }
 
         int end = text.indexOf('}', start);
-        if (end <= pathStart) {
+        if (end <= start) {
             return null;
         }
 
-        return new DataVariable(text.substring(pathStart, end), end, source);
+        String body = text.substring(start + 1, end);
+        int separator = body.indexOf(':');
+        if (separator <= 0) {
+            return null;
+        }
+
+        String prefix = body.substring(0, separator);
+        if (!prefix.equals("component") && !prefix.equals("custom_data") && !prefix.equals("nbt")) {
+            return null;
+        }
+
+        return new DataVariable(prefix, body.substring(separator + 1), end);
     }
 
-    private record DataVariable(String path, int endIndex, DataSource source) {
+    private static String resolveOne(ItemStack stack, DataVariable variable) {
+        return switch (variable.prefix()) {
+            case "component" -> ItemComponentMatcher.getComponentValue(stack, variable.path());
+            case "nbt", "custom_data" -> {
+                String value = ItemComponentMatcher.getCustomDataValue(stack, variable.path());
+                yield value != null ? value : "";
+            }
+            default -> "";
+        };
     }
 
-    private enum DataSource {
-        NBT,
-        COMPONENT
+    private record DataVariable(String prefix, String path, int endIndex) {
     }
 }

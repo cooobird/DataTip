@@ -2,9 +2,7 @@ package com.cooobird.datatip.api.render;
 
 import com.cooobird.datatip.api.TipRenderContext;
 
-/**
- * 需要获知当前实际裁剪区域的准备后绘制动作。
- */
+/// 需要获知当前实际裁剪区域的准备后绘制动作。
 public interface PreparedViewportDraw extends PreparedImageDraw {
     void render(
         TipRenderContext context,
@@ -18,12 +16,7 @@ public interface PreparedViewportDraw extends PreparedImageDraw {
     );
 
     @Override
-    default void render(
-        TipRenderContext context,
-        int x,
-        int y,
-        float alpha
-    ) {
+    default void render(TipRenderContext context, int x, int y, float alpha) {
         render(
             context,
             x,

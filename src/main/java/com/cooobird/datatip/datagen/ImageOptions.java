@@ -3,11 +3,7 @@ package com.cooobird.datatip.datagen;
 import com.cooobird.datatip.api.content.ImageContent;
 import net.minecraft.resources.ResourceLocation;
 
-import java.util.Objects;
-
-/**
- * ImageContent 的可复用选项；未设置的属性保留来源值，apply 创建新内容。
- */
+/// ImageContent 的可复用选项；未设置的属性保留来源值，apply 创建新内容。
 public final class ImageOptions {
     private ResourceLocation texture;
     private Integer width;
@@ -16,17 +12,14 @@ public final class ImageOptions {
     private Integer v;
     private Integer textureWidth;
     private Integer textureHeight;
-    private Float scale;
-    private Integer offsetX;
-    private Integer offsetY;
 
     public ImageOptions texture(ResourceLocation value) {
-        texture = Objects.requireNonNull(value, "texture");
+        texture = value;
         return this;
     }
 
     public ImageOptions texture(String value) {
-        return texture(DatagenJsonUtils.parseResourceLocation(value));
+        return texture(ResourceLocation.parse(value));
     }
 
     public ImageOptions width(int value) {
@@ -59,23 +52,7 @@ public final class ImageOptions {
         return this;
     }
 
-    public ImageOptions scale(float value) {
-        scale = value;
-        return this;
-    }
-
-    public ImageOptions offsetX(int value) {
-        offsetX = value;
-        return this;
-    }
-
-    public ImageOptions offsetY(int value) {
-        offsetY = value;
-        return this;
-    }
-
     public ImageContent apply(ImageContent source) {
-        Objects.requireNonNull(source, "source");
         return new ImageContent(
             texture != null ? texture : source.texture(),
             width != null ? width : source.width(),
@@ -83,10 +60,7 @@ public final class ImageOptions {
             u != null ? u : source.u(),
             v != null ? v : source.v(),
             textureWidth != null ? textureWidth : source.textureWidth(),
-            textureHeight != null ? textureHeight : source.textureHeight(),
-            scale != null ? scale : source.scale(),
-            offsetX != null ? offsetX : source.offsetX(),
-            offsetY != null ? offsetY : source.offsetY()
+            textureHeight != null ? textureHeight : source.textureHeight()
         );
     }
 }

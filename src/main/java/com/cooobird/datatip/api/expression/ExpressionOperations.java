@@ -2,9 +2,7 @@ package com.cooobird.datatip.api.expression;
 
 import java.util.Objects;
 
-/**
- * 表达式运算工具。
- */
+/// 表达式运算工具。
 final class ExpressionOperations {
     private ExpressionOperations() {
     }
@@ -18,11 +16,12 @@ final class ExpressionOperations {
     }
 
     static boolean isEqual(Object left, Object right) {
+        if (left instanceof Number a && right instanceof Number b) return a.doubleValue() == b.doubleValue();
         return Objects.equals(left, right);
     }
 
     static boolean isNotEqual(Object left, Object right) {
-        return !Objects.equals(left, right);
+        return !isEqual(left, right);
     }
 
     static boolean compare(Object left, Object right, String operator) {

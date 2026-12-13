@@ -18,17 +18,16 @@ import net.minecraftforge.event.GameShuttingDownEvent;
 import net.minecraftforge.event.TagsUpdatedEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.level.LevelEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.ArrayList;
 import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.Set;
+import java.util.LinkedHashSet;
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * 客户端当前悬停会话及其帧、世界和资源生命周期。
- */
+/// 客户端当前悬停会话及其帧、世界和资源生命周期。
 @Mod.EventBusSubscriber(value = Dist.CLIENT)
 public final class TooltipSessionRuntime {
     private static final Object NO_WORLD = new Object();
@@ -38,17 +37,12 @@ public final class TooltipSessionRuntime {
     private static final AtomicLong LANGUAGE_REVISION = new AtomicLong();
     private static final AtomicLong FONT_REVISION = new AtomicLong();
     private static volatile TooltipHit activeHit;
-    private static final Set<TooltipScrollState> ACTIVE_SCROLL_STATES =
-        Collections.newSetFromMap(new IdentityHashMap<>());
+    private static final LinkedHashSet<TooltipScrollState> ACTIVE_SCROLL_STATES = new LinkedHashSet<>();
 
     private TooltipSessionRuntime() {
     }
 
-    public static TooltipHit acquire(
-        ItemStack hoverStack,
-        ItemStack effectiveStack,
-        boolean shiftDown
-    ) {
+    public static TooltipHit acquire(ItemStack hoverStack, ItemStack effectiveStack, boolean shiftDown) {
         Minecraft minecraft = Minecraft.getInstance();
         Object screenOwner = minecraft.screen != null ? minecraft.screen : minecraft.gui;
         Object hoverTarget = hoverStack;
@@ -57,15 +51,17 @@ public final class TooltipSessionRuntime {
             hoverTarget = container.getSlotUnderMouse();
         }
         HoverIdentity identity = new HoverIdentity(screenOwner, hoverTarget);
-        return SESSIONS.acquireHit(
+        TooltipHit hit = SESSIONS.acquireHit(
             identity,
             effectiveStack,
             fingerprint -> dependencies(minecraft, fingerprint, shiftDown)
         );
+        return hit;
     }
 
     public static void activate(TooltipHit hit) {
         if (hit != null && !hit.session().isClosed()) {
+            if (activeHit != null && activeHit.session() != hit.session()) ACTIVE_SCROLL_STATES.clear();
             activeHit = hit;
         }
     }
@@ -78,7 +74,9 @@ public final class TooltipSessionRuntime {
     ) {
         TooltipScrollState state = hit.session().scrollState(scrollKey);
         state.update(contentHeight, viewportHeight);
-        if (state.scrollable()) ACTIVE_SCROLL_STATES.add(state);
+        if (state.scrollable() && activeHit != null && activeHit.session() == hit.session()) {
+            ACTIVE_SCROLL_STATES.add(state);
+        }
         return state;
     }
 
@@ -88,15 +86,17 @@ public final class TooltipSessionRuntime {
         FONT_REVISION.incrementAndGet();
     }
 
-    @SubscribeEvent
-    public static void onRenderTick(TickEvent.RenderTickEvent event) {
-        if (event.phase == TickEvent.Phase.START) {
-            activeHit = null;
-            ACTIVE_SCROLL_STATES.clear();
-            SESSIONS.beginFrame();
-            return;
-        }
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onFramePre(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.START) return;
+        activeHit = null;
+        ACTIVE_SCROLL_STATES.clear();
+        SESSIONS.beginFrame();
+    }
 
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onFramePost(TickEvent.RenderTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
         SESSIONS.endFrame();
         TooltipHit hit = activeHit;
         if (hit != null
@@ -111,12 +111,14 @@ public final class TooltipSessionRuntime {
         if (!DatatipKeyMappings.isScrollTooltipDown()) return;
         TooltipHit hit = activeHit;
         if (hit == null || hit.session().isClosed()) return;
-        boolean scrolled = false;
-        for (TooltipScrollState state : ACTIVE_SCROLL_STATES) {
-            scrolled |= state.scrollBy(event.getScrollDelta());
-        }
-        if (scrolled) {
-            event.setCanceled(true);
+        double delta = event.getScrollDelta();
+        var states = new ArrayList<>(ACTIVE_SCROLL_STATES);
+        if (delta > 0) Collections.reverse(states);
+        for (TooltipScrollState state : states) {
+            if (state.scrollBy(delta)) {
+                event.setCanceled(true);
+                return;
+            }
         }
     }
 

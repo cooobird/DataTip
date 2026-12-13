@@ -1,13 +1,11 @@
 package com.cooobird.datatip.datagen;
 
 import com.cooobird.datatip.api.content.ProgressContent;
-import net.minecraft.network.chat.Component;
+import com.cooobird.datatip.api.util.ColorParser;
 
-import java.util.Objects;
+import java.util.Locale;
 
-/**
- * ProgressContent 的可复用选项；未设置的属性保留来源值，apply 创建新内容。
- */
+/// ProgressContent 的可复用选项；未设置的属性保留来源值，apply 创建新内容。
 public final class ProgressOptions {
     public ProgressOptions clearColorFgLight() {
         return colorFgLight((Integer) null);
@@ -15,22 +13,6 @@ public final class ProgressOptions {
 
     public ProgressOptions clearColorBgDark() {
         return colorBgDark((Integer) null);
-    }
-
-    public ProgressOptions clearCustomLabel() {
-        return customLabel((Component) null);
-    }
-
-    public ProgressOptions label(String value) {
-        return customLabel(value);
-    }
-
-    public ProgressOptions label(java.util.Map<String, String> value) {
-        return customLabel(value);
-    }
-
-    public ProgressOptions label(Component value) {
-        return customLabel(value);
     }
 
     private Float progress;
@@ -43,10 +25,6 @@ public final class ProgressOptions {
     private Integer colorBgDark;
     private boolean colorBgDarkSet;
     private ProgressContent.ProgressStyle style;
-    private Boolean showLabel;
-    private Component customLabel;
-    private boolean customLabelSet;
-    private ProgressContent.LabelAlign labelAlign;
     private Boolean animated;
     private Integer animSpeed;
 
@@ -71,7 +49,7 @@ public final class ProgressOptions {
     }
 
     public ProgressOptions colorFg(String value) {
-        return colorFg(com.cooobird.datatip.api.util.ColorParser.parseStrict(value));
+        return colorFg(ColorParser.parseStrict(value));
     }
 
     public ProgressOptions colorBg(int value) {
@@ -80,7 +58,7 @@ public final class ProgressOptions {
     }
 
     public ProgressOptions colorBg(String value) {
-        return colorBg(com.cooobird.datatip.api.util.ColorParser.parseStrict(value));
+        return colorBg(ColorParser.parseStrict(value));
     }
 
     public ProgressOptions colorFgLight(Integer value) {
@@ -90,7 +68,7 @@ public final class ProgressOptions {
     }
 
     public ProgressOptions colorFgLight(String value) {
-        return colorFgLight(value == null ? null : com.cooobird.datatip.api.util.ColorParser.parseStrict(value));
+        return colorFgLight(value == null ? null : ColorParser.parseStrict(value));
     }
 
     public ProgressOptions colorBgDark(Integer value) {
@@ -100,44 +78,16 @@ public final class ProgressOptions {
     }
 
     public ProgressOptions colorBgDark(String value) {
-        return colorBgDark(value == null ? null : com.cooobird.datatip.api.util.ColorParser.parseStrict(value));
+        return colorBgDark(value == null ? null : ColorParser.parseStrict(value));
     }
 
     public ProgressOptions style(ProgressContent.ProgressStyle value) {
-        style = Objects.requireNonNull(value, "style");
+        style = value;
         return this;
     }
 
     public ProgressOptions style(String value) {
-        return style(ProgressContent.ProgressStyle.valueOf(value.toUpperCase(java.util.Locale.ROOT)));
-    }
-
-    public ProgressOptions showLabel(boolean value) {
-        showLabel = value;
-        return this;
-    }
-
-    public ProgressOptions customLabel(Component value) {
-        customLabel = value;
-        customLabelSet = true;
-        return this;
-    }
-
-    public ProgressOptions customLabel(String value) {
-        return customLabel(value == null ? null : com.cooobird.datatip.api.text.LocalizedText.literal(value));
-    }
-
-    public ProgressOptions customLabel(java.util.Map<String, String> value) {
-        return customLabel(value == null ? null : OptionText.languages(value));
-    }
-
-    public ProgressOptions labelAlign(ProgressContent.LabelAlign value) {
-        labelAlign = Objects.requireNonNull(value, "labelAlign");
-        return this;
-    }
-
-    public ProgressOptions labelAlign(String value) {
-        return labelAlign(ProgressContent.LabelAlign.valueOf(value.toUpperCase(java.util.Locale.ROOT)));
+        return style(ProgressContent.ProgressStyle.valueOf(value.toUpperCase(Locale.ROOT)));
     }
 
     public ProgressOptions animated(boolean value) {
@@ -151,7 +101,6 @@ public final class ProgressOptions {
     }
 
     public ProgressContent apply(ProgressContent source) {
-        Objects.requireNonNull(source, "source");
         ProgressContent.ProgressStyle resolvedStyle = style != null ? style : source.style();
         boolean resolvedAnimated = animated != null ? animated
             : style != null ? style == ProgressContent.ProgressStyle.ANIMATED : source.animated();
@@ -168,9 +117,6 @@ public final class ProgressOptions {
             colorFgLightSet ? colorFgLight : source.colorFgLight(),
             colorBgDarkSet ? colorBgDark : source.colorBgDark(),
             resolvedStyle,
-            showLabel != null ? showLabel : source.showLabel(),
-            customLabelSet ? customLabel : source.customLabel(),
-            labelAlign != null ? labelAlign : source.labelAlign(),
             resolvedAnimated,
             animSpeed != null ? animSpeed : source.animSpeed()
         );

@@ -1,12 +1,11 @@
 package com.cooobird.datatip.datagen;
 
 import com.cooobird.datatip.api.content.DividerContent;
+import com.cooobird.datatip.api.util.ColorParser;
 
-import java.util.Objects;
+import java.util.Locale;
 
-/**
- * DividerContent 的可复用选项；未设置的属性保留来源值，apply 创建新内容。
- */
+/// DividerContent 的可复用选项；未设置的属性保留来源值，apply 创建新内容。
 public final class DividerOptions {
     private Integer color;
     private Integer thickness;
@@ -22,7 +21,7 @@ public final class DividerOptions {
     }
 
     public DividerOptions color(String value) {
-        return color(com.cooobird.datatip.api.util.ColorParser.parseStrict(value));
+        return color(ColorParser.parseStrict(value));
     }
 
     public DividerOptions thickness(int value) {
@@ -46,25 +45,24 @@ public final class DividerOptions {
     }
 
     public DividerOptions style(DividerContent.DividerStyle value) {
-        style = Objects.requireNonNull(value, "style");
+        style = value;
         return this;
     }
 
     public DividerOptions style(String value) {
-        return style(DividerContent.DividerStyle.valueOf(value.toUpperCase(java.util.Locale.ROOT)));
+        return style(DividerContent.DividerStyle.valueOf(value.toUpperCase(Locale.ROOT)));
     }
 
     public DividerOptions widthMode(DividerContent.WidthMode value) {
-        widthMode = Objects.requireNonNull(value, "widthMode");
+        widthMode = value;
         return this;
     }
 
     public DividerOptions widthMode(String value) {
-        return widthMode(DividerContent.WidthMode.valueOf(value.toUpperCase(java.util.Locale.ROOT)));
+        return widthMode(DividerContent.WidthMode.valueOf(value.toUpperCase(Locale.ROOT)));
     }
 
     public DividerContent apply(DividerContent source) {
-        Objects.requireNonNull(source, "source");
         return new DividerContent(
             color != null ? color : source.color(),
             thickness != null ? thickness : source.thickness(),

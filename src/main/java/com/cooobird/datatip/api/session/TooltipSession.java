@@ -2,28 +2,21 @@ package com.cooobird.datatip.api.session;
 
 import java.util.*;
 
-/**
- * 单次稳定悬停期间持有的状态和缓存代次。
- */
+/// 单次稳定悬停期间持有的状态和缓存代次。
 public final class TooltipSession implements AutoCloseable {
     private final long sessionId;
     private final HoverIdentity identity;
-    private final EnumMap<TooltipInvalidation, Long> generations =
-        new EnumMap<>(TooltipInvalidation.class);
+    private final EnumMap<TooltipInvalidation, Long> generations = new EnumMap<>(TooltipInvalidation.class);
     private final EnumMap<TooltipInvalidation, Map<Object, Object>> caches =
         new EnumMap<>(TooltipInvalidation.class);
     private final List<OwnedResource> ownedResources = new ArrayList<>();
     private TooltipDependencies dependencies;
     private boolean closed;
 
-    public TooltipSession(
-        long sessionId,
-        HoverIdentity identity,
-        TooltipDependencies dependencies
-    ) {
+    public TooltipSession(long sessionId, HoverIdentity identity, TooltipDependencies dependencies) {
         this.sessionId = sessionId;
-        this.identity = Objects.requireNonNull(identity, "identity");
-        this.dependencies = Objects.requireNonNull(dependencies, "dependencies");
+        this.identity = identity;
+        this.dependencies = dependencies;
         for (TooltipInvalidation invalidation : TooltipInvalidation.values()) {
             generations.put(invalidation, 0L);
             caches.put(invalidation, new HashMap<>());
@@ -43,16 +36,12 @@ public final class TooltipSession implements AutoCloseable {
     }
 
     public long generation(TooltipInvalidation invalidation) {
-        return generations.get(Objects.requireNonNull(invalidation, "invalidation"));
+        return generations.get(invalidation);
     }
 
-    public EnumSet<TooltipInvalidation> updateDependencies(
-        TooltipDependencies replacement
-    ) {
+    public EnumSet<TooltipInvalidation> updateDependencies(TooltipDependencies replacement) {
         ensureOpen();
-        Objects.requireNonNull(replacement, "replacement");
-        EnumSet<TooltipInvalidation> invalidated =
-            EnumSet.noneOf(TooltipInvalidation.class);
+        EnumSet<TooltipInvalidation> invalidated = EnumSet.noneOf(TooltipInvalidation.class);
 
         if (dependencies.resourceRevision() != replacement.resourceRevision()
             || dependencies.tagRevision() != replacement.tagRevision()
@@ -61,7 +50,9 @@ public final class TooltipSession implements AutoCloseable {
             || dependencies.parserRevision() != replacement.parserRevision()) {
             invalidated.addAll(EnumSet.allOf(TooltipInvalidation.class));
         }
-        if (dependencies.variableRevision() != replacement.variableRevision()
+        if (!dependencies.languageCode().equals(replacement.languageCode())
+            || dependencies.languageRevision() != replacement.languageRevision()
+            || dependencies.variableRevision() != replacement.variableRevision()
             || dependencies.componentReaderRevision()
             != replacement.componentReaderRevision()) {
             invalidated.addAll(EnumSet.of(
@@ -81,15 +72,14 @@ public final class TooltipSession implements AutoCloseable {
         }
         if (!dependencies.itemFingerprint().equals(replacement.itemFingerprint())) {
             invalidated.addAll(EnumSet.of(
+                TooltipInvalidation.CONDITIONS,
                 TooltipInvalidation.VARIABLES,
                 TooltipInvalidation.LAYOUT,
                 TooltipInvalidation.VIEWPORT,
                 TooltipInvalidation.RENDER
             ));
         }
-        if (!dependencies.languageCode().equals(replacement.languageCode())
-            || dependencies.languageRevision() != replacement.languageRevision()
-            || dependencies.fontIdentity() != replacement.fontIdentity()
+        if (dependencies.fontIdentity() != replacement.fontIdentity()
             || dependencies.fontRevision() != replacement.fontRevision()
             || dependencies.guiScale() != replacement.guiScale()
             || dependencies.viewportWidth() != replacement.viewportWidth()
@@ -124,70 +114,40 @@ public final class TooltipSession implements AutoCloseable {
         ensureOpen();
         RuntimeException failure = null;
         for (TooltipInvalidation invalidation : invalidations) {
-            TooltipInvalidation checked = Objects.requireNonNull(
-                invalidation,
-                "invalidation"
-            );
-            generations.compute(checked, (ignored, generation) -> generation + 1);
-            caches.get(checked).clear();
-            failure = closeScope(checked, failure);
+            generations.compute(invalidation, (ignored, generation) -> generation + 1);
+            caches.get(invalidation).clear();
+            failure = closeScope(invalidation, failure);
         }
         if (failure != null) throw failure;
     }
 
     public void own(AutoCloseable resource) {
         ensureOpen();
+        ownedResources.add(new OwnedResource(null, resource));
+    }
+
+    public void own(TooltipInvalidation invalidation, AutoCloseable resource) {
+        ensureOpen();
         ownedResources.add(new OwnedResource(
-            null,
-            Objects.requireNonNull(resource, "resource")
+            invalidation,
+            resource
         ));
     }
 
-    public void own(
-        TooltipInvalidation invalidation,
-        AutoCloseable resource
-    ) {
+    public <T> T cached(TooltipInvalidation invalidation, Object key, Class<T> type) {
         ensureOpen();
-        ownedResources.add(new OwnedResource(
-            Objects.requireNonNull(invalidation, "invalidation"),
-            Objects.requireNonNull(resource, "resource")
-        ));
-    }
-
-    public <T> T cached(
-        TooltipInvalidation invalidation,
-        Object key,
-        Class<T> type
-    ) {
-        ensureOpen();
-        Object value = caches.get(
-            Objects.requireNonNull(invalidation, "invalidation")
-        ).get(Objects.requireNonNull(key, "key"));
+        Object value = caches.get(invalidation).get(key);
         return value != null ? type.cast(value) : null;
     }
 
-    public void cache(
-        TooltipInvalidation invalidation,
-        Object key,
-        Object value
-    ) {
+    public void cache(TooltipInvalidation invalidation, Object key, Object value) {
         ensureOpen();
-        caches.get(Objects.requireNonNull(invalidation, "invalidation"))
-            .put(
-                Objects.requireNonNull(key, "key"),
-                Objects.requireNonNull(value, "value")
-            );
+        caches.get(invalidation).put(key, value);
     }
 
-    /**
-     * 获取当前悬停会话中的滚动状态。
-     */
+    /// 获取当前悬停会话中的滚动状态。
     public TooltipScrollState scrollState(Object key) {
-        TooltipScrollState state = cached(
-            TooltipInvalidation.VIEWPORT,
-            key,
-            TooltipScrollState.class
-        );
+        TooltipScrollState state = cached(TooltipInvalidation.VIEWPORT, key, TooltipScrollState.class);
         if (state != null) return state;
         TooltipScrollState created = new TooltipScrollState();
         cache(TooltipInvalidation.VIEWPORT, key, created);
@@ -219,23 +179,18 @@ public final class TooltipSession implements AutoCloseable {
         }
     }
 
-    private RuntimeException closeScope(
-        TooltipInvalidation invalidation,
-        RuntimeException failure
-    ) {
+    private RuntimeException closeScope(TooltipInvalidation invalidation, RuntimeException failure) {
         for (int index = ownedResources.size() - 1; index >= 0; index--) {
             OwnedResource resource = ownedResources.get(index);
             if (resource.scope == invalidation) {
+                ownedResources.remove(index);
                 failure = closeOne(resource, failure);
             }
         }
         return failure;
     }
 
-    private static RuntimeException closeOne(
-        OwnedResource owned,
-        RuntimeException failure
-    ) {
+    private static RuntimeException closeOne(OwnedResource owned, RuntimeException failure) {
         if (owned.closed) return failure;
         owned.closed = true;
         try {
@@ -246,15 +201,9 @@ public final class TooltipSession implements AutoCloseable {
         return failure;
     }
 
-    private static RuntimeException mergeFailure(
-        RuntimeException current,
-        Exception exception
-    ) {
+    private static RuntimeException mergeFailure(RuntimeException current, Exception exception) {
         if (current == null) {
-            return new IllegalStateException(
-                "Failed to close tooltip session resource",
-                exception
-            );
+            return new IllegalStateException("Failed to close tooltip session resource", exception);
         }
         current.addSuppressed(exception);
         return current;
@@ -265,10 +214,7 @@ public final class TooltipSession implements AutoCloseable {
         private final AutoCloseable resource;
         private boolean closed;
 
-        private OwnedResource(
-            TooltipInvalidation scope,
-            AutoCloseable resource
-        ) {
+        private OwnedResource(TooltipInvalidation scope, AutoCloseable resource) {
             this.scope = scope;
             this.resource = resource;
         }

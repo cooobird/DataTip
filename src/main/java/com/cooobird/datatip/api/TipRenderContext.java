@@ -8,28 +8,29 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Tooltip 渲染上下文。<br>
- * 封装 GuiGraphics、字体、动画状态和当前物品栈，提供内容渲染时需要的常用绘制方法。
- *
- * @param graphics    GuiGraphics 实例
- * @param font        字体渲染器
- * @param tickCount   当前 tick 计数
- * @param partialTick 帧间插值
- * @param itemStack   当前物品栈，用于变量解析
- * @author cooobird
- * @since 1.2.0
- */
-public record TipRenderContext(GuiGraphics graphics, Font font, int tickCount, float partialTick, ItemStack itemStack) {
+/// Tooltip 渲染上下文。
+/// 封装 GuiGraphics、字体、动画状态和当前物品栈，提供内容渲染时需要的常用绘制方法。
+///
+/// @param graphics    GuiGraphics 实例
+/// @param font        字体渲染器
+/// @param tickCount   当前 tick 计数
+/// @param partialTick 帧间插值
+/// @param itemStack   当前物品栈，用于变量解析
+/// @author cooobird
+/// @since 1.2.0
+public record TipRenderContext(GuiGraphics graphics, Font font, int tickCount, float partialTick, ItemStack itemStack,
+                               double hoverSeconds) {
+    public TipRenderContext(GuiGraphics graphics, Font font, int tickCount, float partialTick, ItemStack itemStack) {
+        this(graphics, font, tickCount, partialTick, itemStack, 0);
+    }
 
-    /**
-     * 仅合成当前内容颜色的透明度，不修改全局 Shader 状态。
-     */
+    /// 仅合成当前内容颜色的透明度，不修改全局 Shader 状态。
     public static int applyAlpha(int color, float alpha) {
-        float normalizedAlpha = Math.max(0.0f, Math.min(1.0f, alpha));
+        float normalizedAlpha = Mth.clamp(alpha, 0.0f, 1.0f);
         int sourceAlpha = color >>> 24;
         if (sourceAlpha == 0) sourceAlpha = 0xFF;
         int resultAlpha = normalizedAlpha > 0.0f
@@ -38,9 +39,7 @@ public record TipRenderContext(GuiGraphics graphics, Font font, int tickCount, f
         return (resultAlpha << 24) | (color & 0x00FFFFFF);
     }
 
-    /**
-     * 创建不绑定物品栈的渲染上下文。
-     */
+    /// 创建不绑定物品栈的渲染上下文。
     public TipRenderContext(GuiGraphics graphics, Font font, int tickCount, float partialTick) {
         this(graphics, font, tickCount, partialTick, ItemStack.EMPTY);
     }
@@ -140,11 +139,14 @@ public record TipRenderContext(GuiGraphics graphics, Font font, int tickCount, f
 
     public void renderItemScaled(ItemStack stack, int x, int y, int size) {
         graphics.pose().pushPose();
-        float scale = size / 16.0f;
-        graphics.pose().translate(x, y, 0);
-        graphics.pose().scale(scale, scale, 1);
-        graphics.renderItem(stack, 0, 0);
-        graphics.pose().popPose();
+        try {
+            float scale = size / 16.0f;
+            graphics.pose().translate(x, y, 0);
+            graphics.pose().scale(scale, scale, 1);
+            graphics.renderItem(stack, 0, 0);
+        } finally {
+            graphics.pose().popPose();
+        }
     }
 
     public void renderItemDecorations(ItemStack stack, int x, int y) {
@@ -164,9 +166,7 @@ public record TipRenderContext(GuiGraphics graphics, Font font, int tickCount, f
         return graphics.pose();
     }
 
-    /**
-     * 解析文本中的变量。
-     */
+    /// 解析文本中的变量。
     public String resolveVariables(String text) {
         if (text == null || itemStack.isEmpty()) {
             return text;

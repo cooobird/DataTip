@@ -10,15 +10,13 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
-/**
- * 可按当前客户端语言解析的文本值。
- */
+/// 可按当前客户端语言解析的文本值。
 public final class LocalizedText implements Component {
     private final Component fallback;
     private final Map<String, Component> translations;
 
     private LocalizedText(Component fallback, Map<String, Component> translations) {
-        this.fallback = Objects.requireNonNull(fallback, "fallback");
+        this.fallback = fallback;
         this.translations = Collections.unmodifiableMap(new LinkedHashMap<>(translations));
     }
 
@@ -31,15 +29,14 @@ public final class LocalizedText implements Component {
     }
 
     public static LocalizedText component(Component component) {
-        return new LocalizedText(Objects.requireNonNull(component, "component"), Map.of());
+        return new LocalizedText(component, Map.of());
     }
 
     public static LocalizedText translatable(String translationKey) {
-        return component(Component.translatable(Objects.requireNonNull(translationKey, "translationKey")));
+        return component(Component.translatable(translationKey));
     }
 
     public static LocalizedText languages(Map<String, Component> translations) {
-        Objects.requireNonNull(translations, "translations");
         LinkedHashMap<String, Component> normalized = new LinkedHashMap<>();
         translations.forEach((language, text) -> {
             if (language != null && text != null) {
@@ -74,7 +71,7 @@ public final class LocalizedText implements Component {
     }
 
     @Override
-    public java.util.List<Component> getSiblings() {
+    public List<Component> getSiblings() {
         return resolve().getSiblings();
     }
 
