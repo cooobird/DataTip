@@ -2,17 +2,13 @@ package com.cooobird.datatip.internal.loader;
 
 import com.cooobird.datatip.api.TipContentEntry;
 import com.cooobird.datatip.api.condition.ConditionChecker;
-import com.cooobird.datatip.internal.util.PerformanceOptimizer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.*;
-import java.util.regex.Pattern;
 
-/**
- * Tip 内容索引。<br>
- * 负责精确物品、标签和通配符三种查询方式。
- */
+/// Tip 内容索引。
+/// 负责精确物品、标签和通配符三种查询方式。
 public final class TipContentIndex {
     private final Map<String, List<TipContentEntry>> exactContents = new HashMap<>();
     private final Map<String, List<TipContentEntry>> tagContents = new HashMap<>();
@@ -29,7 +25,7 @@ public final class TipContentIndex {
             String tag = itemKey.substring(1);
             tagContents.computeIfAbsent(tag, key -> new ArrayList<>()).addAll(entries);
         } else if (itemKey.contains("*") || itemKey.contains("?")) {
-            wildcardContents.add(new WildcardEntry(compileWildcardPattern(itemKey), entries));
+            wildcardContents.add(new WildcardEntry(itemKey, List.copyOf(entries)));
         } else {
             exactContents.computeIfAbsent(itemKey, key -> new ArrayList<>()).addAll(entries);
         }
@@ -44,7 +40,7 @@ public final class TipContentIndex {
         }
 
         for (WildcardEntry wildcardEntry : wildcardContents) {
-            if (wildcardEntry.matches(itemId)) {
+            if (matchesWildcard(wildcardEntry.pattern(), itemId)) {
                 addMatchingEntries(result, wildcardEntry.entries(), stack);
             }
         }
@@ -59,10 +55,15 @@ public final class TipContentIndex {
     }
 
     public List<TipContentEntry> find(ItemStack stack) {
-        String itemId = PerformanceOptimizer.getItemId(stack).toString();
+        var key = stack.getItemHolder().getKey();
+        String itemId = key == null ? "minecraft:air" : key.location().toString();
         List<TipContentEntry> result = getEntries(itemId, stack);
-        stack.getTags().forEach(tag ->
-            result.addAll(getEntriesByTag(tag.location().toString(), stack)));
+        if (!tagContents.isEmpty()) {
+            stack.getTags().forEach(tag -> {
+                List<TipContentEntry> entries = tagContents.get(tag.location().toString());
+                if (entries != null) addMatchingEntries(result, entries, stack);
+            });
+        }
         return result;
     }
 
@@ -110,25 +111,31 @@ public final class TipContentIndex {
         }
     }
 
-    private static Pattern compileWildcardPattern(String wildcard) {
-        StringBuilder regex = new StringBuilder("^");
-        for (int i = 0; i < wildcard.length(); i++) {
-            char ch = wildcard.charAt(i);
-            if (ch == '*') {
-                regex.append(".*");
-            } else if (ch == '?') {
-                regex.append('.');
-            } else {
-                regex.append(Pattern.quote(String.valueOf(ch)));
-            }
-        }
-        regex.append('$');
-        return Pattern.compile(regex.toString());
+    private record WildcardEntry(String pattern, List<TipContentEntry> entries) {
     }
 
-    private record WildcardEntry(Pattern pattern, List<TipContentEntry> entries) {
-        boolean matches(String id) {
-            return pattern.matcher(id).matches();
+    // 只回退到最近的星号，避免多段通配符触发正则表达式的组合回溯。
+    static boolean matchesWildcard(String pattern, String id) {
+        int cursor = 0;
+        int token = 0;
+        int star = -1;
+        int retry = 0;
+        while (cursor < id.length()) {
+            if (token < pattern.length() && pattern.charAt(token) == '*') {
+                star = token++;
+                retry = cursor;
+            } else if (token < pattern.length()
+                && (pattern.charAt(token) == '?' || pattern.charAt(token) == id.charAt(cursor))) {
+                cursor++;
+                token++;
+            } else if (star >= 0) {
+                token = star + 1;
+                cursor = ++retry;
+            } else {
+                return false;
+            }
         }
+        while (token < pattern.length() && pattern.charAt(token) == '*') token++;
+        return token == pattern.length();
     }
 }

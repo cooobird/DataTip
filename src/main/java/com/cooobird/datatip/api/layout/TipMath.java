@@ -1,8 +1,6 @@
 package com.cooobird.datatip.api.layout;
 
-/**
- * Tooltip 几何使用的饱和算术。
- */
+/// Tooltip 几何使用的饱和算术。
 public final class TipMath {
     private TipMath() {
     }

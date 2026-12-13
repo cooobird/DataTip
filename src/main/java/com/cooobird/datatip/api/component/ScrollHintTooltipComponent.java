@@ -11,11 +11,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.Objects;
-
-/**
- * 仅在 DataTip 内容超出物理视口时出现的原版 Tooltip 提示行。
- */
+/// 仅在 DataTip 内容超出物理视口时出现的原版 Tooltip 提示行。
 public final class ScrollHintTooltipComponent
     implements TooltipComponent, ClientTooltipComponent {
     static final int HEIGHT = 10;
@@ -24,34 +20,21 @@ public final class ScrollHintTooltipComponent
     private final @Nullable Component message;
     private final @Nullable TipContentTooltipComponent customContent;
 
-    public ScrollHintTooltipComponent(
-        TooltipViewportBudget viewportBudget,
-        Component scrollKeyMessage
-    ) {
-        this.viewportBudget = Objects.requireNonNull(
-            viewportBudget,
-            "viewportBudget"
-        );
+    public ScrollHintTooltipComponent(TooltipViewportBudget viewportBudget, Component scrollKeyMessage) {
+        this.viewportBudget = viewportBudget;
         this.message = Component.translatable(
             "tooltip.datatip.scroll_hint",
-            Objects.requireNonNull(scrollKeyMessage, "scrollKeyMessage")
+            scrollKeyMessage
         ).withStyle(ChatFormatting.ITALIC);
         this.customContent = null;
     }
 
-    public ScrollHintTooltipComponent(
-        TooltipViewportBudget viewportBudget,
-        TipContent content,
-        TooltipHit hit
-    ) {
-        this.viewportBudget = Objects.requireNonNull(
-            viewportBudget,
-            "viewportBudget"
-        );
+    public ScrollHintTooltipComponent(TooltipViewportBudget viewportBudget, TipContent content, TooltipHit hit) {
+        this.viewportBudget = viewportBudget;
         this.message = null;
         this.customContent = new TipContentTooltipComponent(
-            Objects.requireNonNull(content, "content"),
-            Objects.requireNonNull(hit, "hit").stackSnapshot(),
+            content,
+            hit.stackSnapshot(),
             hit
         );
     }
@@ -74,24 +57,12 @@ public final class ScrollHintTooltipComponent
     }
 
     @Override
-    public void renderImage(
-        Font font,
-        int x,
-        int y,
-        GuiGraphics graphics
-    ) {
+    public void renderImage(Font font, int x, int y, GuiGraphics graphics) {
         if (!viewportBudget.scrollHintVisible()) return;
         if (customContent != null) {
             customContent.renderImage(font, x, y, graphics);
         } else {
-            graphics.drawString(
-                font,
-                message(),
-                x,
-                y,
-                DatatipConfig.scrollHintColor(),
-                false
-            );
+            graphics.drawString(font, message(), x, y, DatatipConfig.scrollHintColor(), false);
         }
     }
 
@@ -108,6 +79,6 @@ public final class ScrollHintTooltipComponent
     }
 
     private Component message() {
-        return Objects.requireNonNull(message, "message");
+        return message;
     }
 }

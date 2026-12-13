@@ -3,14 +3,12 @@ package com.cooobird.datatip.internal.variable;
 import com.cooobird.datatip.api.TipEventManager;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * 解析事件监听器提供的变量。
- */
-public final class EventVariableResolver {
+/// 解析事件监听器提供的变量。
+final class EventVariableResolver {
     private EventVariableResolver() {
     }
 
-    public static String resolve(String text, ItemStack stack) {
+    static String resolve(String text, ItemStack stack) {
         StringBuilder result = new StringBuilder();
         int i = 0;
         while (i < text.length()) {

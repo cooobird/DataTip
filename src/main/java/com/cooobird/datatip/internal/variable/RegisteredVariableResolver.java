@@ -13,10 +13,8 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * 解析通过 VariableResolver.registerVariable 注册的变量。
- */
-public final class RegisteredVariableResolver {
+/// 解析通过 VariableResolver.registerVariable 注册的变量。
+final class RegisteredVariableResolver {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Pattern IDENTIFIER_PATTERN = Pattern.compile("\\b[A-Za-z_][A-Za-z0-9_]*\\b");
     private static final Set<String> REPORTED_FAILURES = ConcurrentHashMap.newKeySet();
@@ -24,7 +22,7 @@ public final class RegisteredVariableResolver {
     private RegisteredVariableResolver() {
     }
 
-    public static Result resolve(String text, ItemStack stack) {
+    static Result resolve(String text, ItemStack stack) {
         Map<String, Function<ItemStack, String>> registeredVariables = VariableRegistry.variables();
         Set<String> requiredVariables = findRequiredVariables(text, registeredVariables.keySet());
         Map<String, String> values = new HashMap<>();

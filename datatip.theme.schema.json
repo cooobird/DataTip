@@ -1,0 +1,327 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "DataTip component theme",
+    "type": "object",
+    "properties": {
+        "$schema": {
+            "type": "string"
+        },
+        "parent": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+        },
+        "background": {
+            "$ref": "#/$defs/panelBackground"
+        },
+        "border": {
+            "$ref": "#/$defs/panelBorder"
+        },
+        "padding": {
+            "type": "integer",
+            "minimum": 0
+        },
+        "tooltip": {
+            "type": "object",
+            "description": "Whole item tooltip, including the original title and other mods' lines.",
+            "properties": {
+                "background": {
+                    "$ref": "#/$defs/tooltipPaint"
+                },
+                "border": {
+                    "$ref": "#/$defs/tooltipPaint"
+                },
+                "shadow": {
+                    "type": "boolean"
+                },
+                "centerTitle": {
+                    "type": "boolean"
+                },
+                "titleGap": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "lineSpacing": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "separator": {
+                    "$ref": "#/$defs/tooltipColor"
+                },
+                "titleStyle": {
+                    "$ref": "#/$defs/textStyle"
+                },
+                "bodyStyle": {
+                    "$ref": "#/$defs/textStyle"
+                },
+                "corners": {
+                    "$ref": "#/$defs/corners"
+                }
+            },
+            "additionalProperties": false
+        },
+        "styles": {
+            "type": "object",
+            "description": "Default properties by registered content type, including extensions.",
+            "propertyNames": {
+                "minLength": 1
+            },
+            "additionalProperties": {
+                "type": "object",
+                "properties": {
+                    "panel": {
+                        "$ref": "#/$defs/panel"
+                    },
+                    "selfAlign": {
+                        "$ref": "#/$defs/horizontalAlignment"
+                    },
+                    "selfAlignX": {
+                        "$ref": "#/$defs/horizontalAlignment"
+                    },
+                    "selfAlignY": {
+                        "enum": [
+                            "inherit",
+                            "top",
+                            "center",
+                            "bottom"
+                        ]
+                    },
+                    "animation": {
+                        "$ref": "datatip.schema.json#/$defs/animation"
+                    },
+                    "bindings": {
+                        "$ref": "datatip.schema.json#/$defs/bindings"
+                    },
+                    "equalWidth": {
+                        "type": "boolean"
+                    },
+                    "cellBorder": {
+                        "$ref": "datatip.schema.json#/$defs/color"
+                    },
+                    "cellPadding": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "default": 0
+                    },
+                    "columnWidths": {
+                        "$ref": "datatip.schema.json#/$defs/gridColumns"
+                    },
+                    "rowGap": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "columnGap": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "columns": {
+                        "type": "integer",
+                        "minimum": 0
+                    },
+                    "fillWidth": {
+                        "type": "boolean"
+                    },
+                    "margin": {
+                        "type": "integer"
+                    },
+                    "marginTop": {
+                        "type": "integer"
+                    },
+                    "marginRight": {
+                        "type": "integer"
+                    },
+                    "marginBottom": {
+                        "type": "integer"
+                    },
+                    "marginLeft": {
+                        "type": "integer"
+                    }
+                },
+                "propertyNames": {
+                    "not": {
+                        "enum": [
+                            "type",
+                            "theme",
+                            "children",
+                            "frames",
+                            "cases",
+                            "conditions",
+                            "shift",
+                            "prepend",
+                            "showShiftHint",
+                            "shiftHint",
+                            "scrollHint"
+                        ]
+                    }
+                }
+            }
+        }
+    },
+    "$defs": {
+        "horizontalAlignment": {
+            "enum": [
+                "inherit",
+                "left",
+                "center",
+                "right"
+            ]
+        },
+        "tooltipColor": {
+            "type": "string",
+            "description": "A color or the current item stack's rarity color.",
+            "examples": [
+                "rarity",
+                "#FFBBDDFF"
+            ]
+        },
+        "textStyle": {
+            "type": "object",
+            "properties": {
+                "color": {
+                    "$ref": "#/$defs/tooltipColor"
+                },
+                "bold": {
+                    "type": "boolean"
+                },
+                "italic": {
+                    "type": "boolean"
+                },
+                "underlined": {
+                    "type": "boolean"
+                }
+            },
+            "additionalProperties": false
+        },
+        "corners": {
+            "type": "object",
+            "description": "Draw the four corners of a nine-slice texture over the border.",
+            "properties": {
+                "texture": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+[.]png$"
+                },
+                "textureWidth": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "default": 16
+                },
+                "textureHeight": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "default": 16
+                },
+                "slice": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 4
+                }
+            },
+            "additionalProperties": false
+        },
+        "tooltipPaint": {
+            "type": "object",
+            "properties": {
+                "type": {
+                    "enum": [
+                        "none",
+                        "solid",
+                        "gradient",
+                        "nine_slice"
+                    ]
+                },
+                "color": {
+                    "$ref": "#/$defs/tooltipColor"
+                },
+                "startColor": {
+                    "$ref": "#/$defs/tooltipColor"
+                },
+                "endColor": {
+                    "$ref": "#/$defs/tooltipColor"
+                },
+                "thickness": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 4
+                },
+                "pulseTicks": {
+                    "type": "integer",
+                    "minimum": 0
+                },
+                "texture": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+[.]png$"
+                },
+                "textureWidth": {
+                    "type": "integer",
+                    "minimum": 3
+                },
+                "textureHeight": {
+                    "type": "integer",
+                    "minimum": 3
+                },
+                "slice": {
+                    "type": "integer",
+                    "minimum": 1
+                }
+            },
+            "additionalProperties": false
+        },
+        "panelBackground": {
+            "type": "object",
+            "properties": {
+                "type": {
+                    "enum": [
+                        "none",
+                        "solid",
+                        "gradient"
+                    ]
+                },
+                "color": {
+                    "type": "string"
+                },
+                "startColor": {
+                    "type": "string"
+                },
+                "endColor": {
+                    "type": "string"
+                }
+            },
+            "additionalProperties": false
+        },
+        "panelBorder": {
+            "type": "object",
+            "properties": {
+                "type": {
+                    "enum": [
+                        "none",
+                        "solid"
+                    ]
+                },
+                "color": {
+                    "type": "string"
+                },
+                "thickness": {
+                    "type": "integer",
+                    "minimum": 0
+                }
+            },
+            "additionalProperties": false
+        },
+        "panel": {
+            "type": "object",
+            "properties": {
+                "background": {
+                    "$ref": "#/$defs/panelBackground"
+                },
+                "border": {
+                    "$ref": "#/$defs/panelBorder"
+                },
+                "padding": {
+                    "type": "integer",
+                    "minimum": 0
+                }
+            },
+            "additionalProperties": false
+        }
+    },
+    "additionalProperties": false
+}

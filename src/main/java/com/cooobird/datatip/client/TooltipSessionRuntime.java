@@ -12,6 +12,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -21,14 +22,11 @@ import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.Set;
+import java.util.LinkedHashSet;
+import java.util.SequencedSet;
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * 客户端当前悬停会话及其帧、世界和资源生命周期。
- */
+/// 客户端当前悬停会话及其帧、世界和资源生命周期。
 @EventBusSubscriber(value = Dist.CLIENT)
 public final class TooltipSessionRuntime {
     private static final Object NO_WORLD = new Object();
@@ -38,17 +36,12 @@ public final class TooltipSessionRuntime {
     private static final AtomicLong LANGUAGE_REVISION = new AtomicLong();
     private static final AtomicLong FONT_REVISION = new AtomicLong();
     private static volatile TooltipHit activeHit;
-    private static final Set<TooltipScrollState> ACTIVE_SCROLL_STATES =
-        Collections.newSetFromMap(new IdentityHashMap<>());
+    private static final SequencedSet<TooltipScrollState> ACTIVE_SCROLL_STATES = new LinkedHashSet<>();
 
     private TooltipSessionRuntime() {
     }
 
-    public static TooltipHit acquire(
-        ItemStack hoverStack,
-        ItemStack effectiveStack,
-        boolean shiftDown
-    ) {
+    public static TooltipHit acquire(ItemStack hoverStack, ItemStack effectiveStack, boolean shiftDown) {
         Minecraft minecraft = Minecraft.getInstance();
         Object screenOwner = minecraft.screen != null ? minecraft.screen : minecraft.gui;
         Object hoverTarget = hoverStack;
@@ -67,6 +60,7 @@ public final class TooltipSessionRuntime {
 
     public static void activate(TooltipHit hit) {
         if (hit != null && !hit.session().isClosed()) {
+            if (activeHit != null && activeHit.session() != hit.session()) ACTIVE_SCROLL_STATES.clear();
             activeHit = hit;
         }
     }
@@ -79,7 +73,9 @@ public final class TooltipSessionRuntime {
     ) {
         TooltipScrollState state = hit.session().scrollState(scrollKey);
         state.update(contentHeight, viewportHeight);
-        if (state.scrollable()) ACTIVE_SCROLL_STATES.add(state);
+        if (state.scrollable() && activeHit != null && activeHit.session() == hit.session()) {
+            ACTIVE_SCROLL_STATES.add(state);
+        }
         return state;
     }
 
@@ -89,14 +85,14 @@ public final class TooltipSessionRuntime {
         FONT_REVISION.incrementAndGet();
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onFramePre(RenderFrameEvent.Pre event) {
         activeHit = null;
         ACTIVE_SCROLL_STATES.clear();
         SESSIONS.beginFrame();
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onFramePost(RenderFrameEvent.Post event) {
         SESSIONS.endFrame();
         TooltipHit hit = activeHit;
@@ -112,12 +108,13 @@ public final class TooltipSessionRuntime {
         if (!DatatipKeyMappings.isScrollTooltipDown()) return;
         TooltipHit hit = activeHit;
         if (hit == null || hit.session().isClosed()) return;
-        boolean scrolled = false;
-        for (TooltipScrollState state : ACTIVE_SCROLL_STATES) {
-            scrolled |= state.scrollBy(event.getScrollDeltaY());
-        }
-        if (scrolled) {
-            event.setCanceled(true);
+        double delta = event.getScrollDeltaY();
+        var states = delta > 0 ? ACTIVE_SCROLL_STATES.reversed() : ACTIVE_SCROLL_STATES;
+        for (TooltipScrollState state : states) {
+            if (state.scrollBy(delta)) {
+                event.setCanceled(true);
+                return;
+            }
         }
     }
 

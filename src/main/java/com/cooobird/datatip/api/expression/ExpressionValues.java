@@ -1,8 +1,6 @@
 package com.cooobird.datatip.api.expression;
 
-/**
- * 表达式运行时值转换工具。
- */
+/// 表达式运行时值转换工具。
 final class ExpressionValues {
     private ExpressionValues() {
     }

@@ -1,13 +1,10 @@
 package com.cooobird.datatip.internal.layout;
 
-/**
- * 旋转方块和实体的保守二维投影框。
- */
+/// 旋转方块和实体的保守二维投影框。
 public final class RotatingModelBounds {
     private static final double DIAGONAL = Math.sqrt(2.0);
     private static final double BLOCK_PITCH = Math.toRadians(35.0);
-    private static final double BLOCK_HEIGHT_FACTOR =
-        Math.cos(BLOCK_PITCH) + DIAGONAL * Math.sin(BLOCK_PITCH);
+    private static final double BLOCK_HEIGHT_FACTOR = Math.cos(BLOCK_PITCH) + DIAGONAL * Math.sin(BLOCK_PITCH);
 
     private RotatingModelBounds() {
     }
@@ -16,9 +13,7 @@ public final class RotatingModelBounds {
         return scaledEnvelope(requestedSize, DIAGONAL);
     }
 
-    /**
-     * 绕 Y 轴旋转只会改变水平投影，不会放大实体的垂直投影。
-     */
+    /// 绕 Y 轴旋转只会改变水平投影，不会放大实体的垂直投影。
     public static int entityHeight(int requestedSize) {
         return requestedSize;
     }
@@ -28,10 +23,7 @@ public final class RotatingModelBounds {
     }
 
     public static int blockBoxSize(int requestedSize) {
-        return scaledEnvelope(
-            requestedSize,
-            Math.max(DIAGONAL, BLOCK_HEIGHT_FACTOR)
-        );
+        return scaledEnvelope(requestedSize, Math.max(DIAGONAL, BLOCK_HEIGHT_FACTOR));
     }
 
     public static int inset(int requestedSize) {
@@ -43,9 +35,6 @@ public final class RotatingModelBounds {
     }
 
     private static int scaledEnvelope(int requestedSize, double factor) {
-        return (int) Math.min(
-            Integer.MAX_VALUE,
-            Math.ceil(requestedSize * factor)
-        );
+        return (int) Math.min(Integer.MAX_VALUE, Math.ceil(requestedSize * factor));
     }
 }

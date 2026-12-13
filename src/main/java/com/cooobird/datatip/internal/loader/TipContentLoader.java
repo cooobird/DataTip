@@ -1,6 +1,9 @@
 package com.cooobird.datatip.internal.loader;
 
-import com.cooobird.datatip.api.*;
+import com.cooobird.datatip.api.ParseContext;
+import com.cooobird.datatip.api.TipContentEntry;
+import com.cooobird.datatip.api.TipContentRegistry;
+import com.cooobird.datatip.api.TipContentSource;
 import com.cooobird.datatip.api.condition.ConditionChecker;
 import com.cooobird.datatip.api.util.VariableResolver;
 import com.cooobird.datatip.config.DatatipConfig;
@@ -20,25 +23,30 @@ import org.slf4j.Logger;
 
 import java.util.*;
 
-/**
- * 资源包 Tooltip 内容加载器。
- * <p>
- * 从资源包的 datatip/ 目录加载 JSON，并维护一个可增量更新的内容索引。
- * </p>
- */
+/// 资源包 Tooltip 内容加载器。
+///
+/// 从资源包的 datatip/ 目录加载 JSON，并维护一个可增量更新的内容索引。
 public class TipContentLoader extends SimpleJsonResourceReloadListener implements TipContentSource {
-
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Gson GSON = new GsonBuilder().setLenient().create();
 
     private final TipContentIndex contentIndex = new TipContentIndex();
-    private final TipContentEntryParser entryParser = new TipContentEntryParser();
     private final ReloadOptimizer reloadOptimizer = new ReloadOptimizer();
     private final Map<ResourceLocation, LoadedDatatipFile> loadedFiles = new TreeMap<>();
+    private final TipThemeLoader themeLoader = new TipThemeLoader();
+    private final TooltipRuleLoader ruleLoader = new TooltipRuleLoader(themeLoader);
     private long revision;
+
+    public TooltipRuleLoader ruleLoader() {
+        return ruleLoader;
+    }
 
     public TipContentLoader() {
         super(GSON, "datatip");
+    }
+
+    public TipThemeLoader themeLoader() {
+        return themeLoader;
     }
 
     @Override
@@ -52,7 +60,7 @@ public class TipContentLoader extends SimpleJsonResourceReloadListener implement
         ConditionChecker.clearCache();
         VariableResolver.clearCache();
 
-        ParseContext context = new ParseContext();
+        ParseContext context = new ParseContext(themeLoader.themes());
         for (ResourceLocation deletedFile : reloadPlan.deletedFiles()) {
             loadedFiles.remove(deletedFile);
         }
@@ -69,7 +77,7 @@ public class TipContentLoader extends SimpleJsonResourceReloadListener implement
         }
 
         rebuildIndex();
-        reloadOptimizer.commit(reloadPlan, elements);
+        reloadOptimizer.commit(reloadPlan);
         revision++;
         logReloadResult(reloadPlan, context);
     }
@@ -89,11 +97,11 @@ public class TipContentLoader extends SimpleJsonResourceReloadListener implement
         }
 
         Map<String, List<TipContentEntry>> entriesByItemKey = new LinkedHashMap<>();
+        List<TooltipRuleLoader.Rule> styles = new ArrayList<>();
         int totalEntries = 0;
 
         for (var itemEntry : json.entrySet()) {
             String itemKey = itemEntry.getKey();
-            JsonElement itemElement = itemEntry.getValue();
 
             if (itemKey.startsWith("_") || itemKey.equals("$schema")) {
                 continue;
@@ -105,49 +113,34 @@ public class TipContentLoader extends SimpleJsonResourceReloadListener implement
             }
 
             try {
-                List<ConditionChecker.Condition> conditions = entryParser.parseConditions(itemElement);
-                boolean shift = entryParser.parseBoolean(itemElement, "shift", false);
-                boolean prepend = entryParser.parseBoolean(itemElement, "prepend", false);
-                TipContent shiftHint = entryParser.parseHint(
-                    itemKey,
-                    itemElement,
-                    "shiftHint",
-                    context
-                );
-                TipContent scrollHint = entryParser.parseHint(
-                    itemKey,
-                    itemElement,
-                    "scrollHint",
-                    context
-                );
-
-                List<TipContent> contents = entryParser.parseItemContent(itemKey, itemElement, context);
-                if (contents.isEmpty()) continue;
-
-                List<TipContentEntry> entries = contents.stream()
-                    .map(c -> new TipContentEntry(
-                        c,
-                        conditions,
-                        shift,
-                        prepend,
-                        shiftHint,
-                        scrollHint,
-                        entryParser.parseBoolean(itemElement, "showShiftHint", true)
-                    ))
-                    .toList();
-
-                entriesByItemKey.put(itemKey, entries);
+                ParseContext entry = context.at(location + " [" + itemKey + "]");
+                if (!(itemEntry.getValue() instanceof JsonObject node)) {
+                    entry.addWarning("Expected a component object");
+                    continue;
+                }
+                TipContentEntry parsed = TipContentEntryParser.parse(node, entry);
+                if (parsed == null) continue;
+                if (node.has("theme") && node.get("theme").isJsonPrimitive()) {
+                    ResourceLocation id = ResourceLocation.tryParse(node.get("theme").getAsString());
+                    TooltipPalette style = id == null ? null : themeLoader.tooltip(id);
+                    if (style != null) styles.add(new TooltipRuleLoader.Rule(
+                        List.of(TooltipRuleLoader.selector(itemKey)), parsed.conditions(), 0, style));
+                }
+                entriesByItemKey.put(itemKey, List.of(parsed));
                 totalEntries++;
+            } catch (IllegalArgumentException e) {
+                context.at(location + " [" + itemKey + "]").addWarning(e.getMessage());
             } catch (RuntimeException e) {
                 LOGGER.warn("Skipped invalid datatip entry '{}' in {}", itemKey, location, e);
             }
         }
 
-        return new LoadedDatatipFile(entriesByItemKey, totalEntries, legacyConverted);
+        return new LoadedDatatipFile(entriesByItemKey, styles, totalEntries, legacyConverted);
     }
 
     private void rebuildIndex() {
         contentIndex.clear();
+        ruleLoader.setInline(loadedFiles.values().stream().flatMap(file -> file.styles().stream()).toList());
         for (LoadedDatatipFile loadedFile : loadedFiles.values()) {
             for (var entry : loadedFile.entriesByItemKey().entrySet()) {
                 contentIndex.add(entry.getKey(), entry.getValue());
@@ -165,7 +158,7 @@ public class TipContentLoader extends SimpleJsonResourceReloadListener implement
             reloadPlan.unchangedFiles());
 
         if (reloadPlan.environmentChanged()) {
-            LOGGER.info("Reparsed datatip files because parser configuration changed");
+            LOGGER.info("Reparsed datatip files because themes or parser configuration changed");
         }
 
         if (context.hasWarnings()) {
@@ -215,22 +208,24 @@ public class TipContentLoader extends SimpleJsonResourceReloadListener implement
         return revision;
     }
 
-    private static String parseEnvironmentSignature() {
+    private String parseEnvironmentSignature() {
         List<String> parserTypes = new ArrayList<>(TipContentRegistry.getRegisteredTypes());
         Collections.sort(parserTypes);
         return "defaultColor=" + DatatipConfig.defaultColor()
             + "|lineHeight=" + DatatipConfig.DEFAULT_LINE_HEIGHT.get()
+            + "|themeRevision=" + themeLoader.revision()
             + "|parserRevision=" + TipContentRegistry.getRevision()
             + "|parsers=" + String.join(",", parserTypes);
     }
 
     private record LoadedDatatipFile(
         Map<String, List<TipContentEntry>> entriesByItemKey,
+        List<TooltipRuleLoader.Rule> styles,
         int totalEntries,
         boolean legacyConverted
     ) {
         static LoadedDatatipFile empty() {
-            return new LoadedDatatipFile(Map.of(), 0, false);
+            return new LoadedDatatipFile(Map.of(), List.of(), 0, false);
         }
     }
 }

@@ -2,17 +2,21 @@ package com.cooobird.datatip.api;
 
 import com.cooobird.datatip.api.condition.ConditionChecker;
 import com.cooobird.datatip.internal.loader.TipContentIndex;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
-/**
- * 运行时 Tooltip 内容注册表。
- * <p>
- * 用于让其他代码在资源包 JSON 之外注册 DataTip 内容。注册后的内容会和资源包内容一起参与 tooltip<br>
- * 查找，但不会写回资源包，也不会跨游戏进程持久化。
- * </p>
- */
+/// 运行时 Tooltip 内容注册表。
+///
+/// 用于让其他代码在资源包 JSON 之外注册 DataTip 内容。注册后的内容会和资源包内容一起参与 tooltip
+/// 查找，但不会写回资源包，也不会跨游戏进程持久化。
 public final class TipRuntimeContentRegistry {
     private static final Map<String, List<TipContentEntry>> REGISTERED_BY_KEY = new HashMap<>();
     private static final TipContentIndex CONTENT_INDEX = new TipContentIndex();
@@ -22,22 +26,33 @@ public final class TipRuntimeContentRegistry {
     private TipRuntimeContentRegistry() {
     }
 
-    public static synchronized void register(String itemKey, TipContent content) {
+    public static void registerItem(ItemLike item, TipContent content) {
+        registerItem(item, TipContentEntry.of(content));
+    }
+
+    public static void registerItem(ItemLike item, TipContentEntry entry) {
+        var key = BuiltInRegistries.ITEM.getResourceKey(item.asItem())
+            .orElseThrow(() -> new IllegalArgumentException("Unregistered item"));
+        register(key.location().toString(), entry);
+    }
+
+    public static void registerTag(TagKey<Item> tag, TipContent content) {
+        registerTag(tag, TipContentEntry.of(content));
+    }
+
+    public static void registerTag(TagKey<Item> tag, TipContentEntry entry) {
+        register("#" + tag.location(), entry);
+    }
+
+    public static void register(String itemKey, TipContent content) {
         register(itemKey, TipContentEntry.of(content));
     }
 
-    public static synchronized void register(String itemKey, List<TipContent> contents) {
-        validateItemKey(itemKey);
-        Objects.requireNonNull(contents, "contents");
-        List<TipContentEntry> entries = contents.stream()
-            .map(TipContentEntry::of)
-            .toList();
-        REGISTERED_BY_KEY.computeIfAbsent(itemKey, key -> new ArrayList<>()).addAll(entries);
-        CONTENT_INDEX.add(itemKey, entries);
-        revision++;
+    public static void register(String itemKey, List<? extends TipContent> contents) {
+        registerEntries(itemKey, contents.stream().map(TipContentEntry::of).toList());
     }
 
-    public static synchronized void register(
+    public static void register(
         String itemKey,
         TipContent content,
         List<ConditionChecker.Condition> conditions,
@@ -47,11 +62,17 @@ public final class TipRuntimeContentRegistry {
         register(itemKey, new TipContentEntry(content, conditions, shift, prepend));
     }
 
-    public static synchronized void register(String itemKey, TipContentEntry entry) {
+    public static void register(String itemKey, TipContentEntry entry) {
+        registerEntries(itemKey, List.of(entry));
+    }
+
+    /// 同一选择器下的多个条目按传入顺序添加，只更新一次修订号。
+    public static synchronized void registerEntries(String itemKey, List<TipContentEntry> entries) {
         validateItemKey(itemKey);
-        Objects.requireNonNull(entry, "entry");
-        REGISTERED_BY_KEY.computeIfAbsent(itemKey, key -> new ArrayList<>()).add(entry);
-        CONTENT_INDEX.add(itemKey, List.of(entry));
+        if (entries.isEmpty()) return;
+        List<TipContentEntry> snapshot = List.copyOf(entries);
+        REGISTERED_BY_KEY.computeIfAbsent(itemKey, key -> new ArrayList<>()).addAll(snapshot);
+        CONTENT_INDEX.add(itemKey, snapshot);
         revision++;
     }
 
@@ -110,5 +131,4 @@ public final class TipRuntimeContentRegistry {
         int separator = rawKey.indexOf(':');
         return separator > 0 && rawKey.substring(0, separator).equals(namespace);
     }
-
 }

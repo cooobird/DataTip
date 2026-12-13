@@ -4,21 +4,19 @@ import com.mojang.logging.LogUtils;
 import net.minecraft.world.item.ItemStack;
 import org.slf4j.Logger;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 
-/**
- * Tooltip 扩展事件管理器。
- * <p>
- * 只保留当前渲染链路中有明确消费点的扩展事件。
- * </p>
- *
- * @author cooobird
- * @since 1.2.0
- */
+/// Tooltip 扩展事件管理器。
+///
+/// 只保留当前渲染链路中有明确消费点的扩展事件。
+///
+/// @author cooobird
+/// @since 1.2.0
 public class TipEventManager {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final List<Consumer<PreRenderEvent>> PRE_RENDER_LISTENERS = new CopyOnWriteArrayList<>();
@@ -26,25 +24,19 @@ public class TipEventManager {
     private static final List<Consumer<AppendLinesEvent>> APPEND_LINES_LISTENERS = new CopyOnWriteArrayList<>();
     private static final Set<String> REPORTED_LISTENER_FAILURES = ConcurrentHashMap.newKeySet();
 
-    /**
-     * 注册自定义内容渲染前事件。
-     */
+    /// 注册自定义内容渲染前事件。
     public static void onPreRender(Consumer<PreRenderEvent> listener) {
-        PRE_RENDER_LISTENERS.add(java.util.Objects.requireNonNull(listener, "listener"));
+        PRE_RENDER_LISTENERS.add(listener);
     }
 
-    /**
-     * 注册变量解析事件。
-     */
+    /// 注册变量解析事件。
     public static void onResolveVariable(Consumer<VariableResolveEvent> listener) {
-        VARIABLE_RESOLVE_LISTENERS.add(java.util.Objects.requireNonNull(listener, "listener"));
+        VARIABLE_RESOLVE_LISTENERS.add(listener);
     }
 
-    /**
-     * 注册 tooltip 额外文本追加事件。
-     */
+    /// 注册 tooltip 额外文本追加事件。
     public static void onAppendLines(Consumer<AppendLinesEvent> listener) {
-        APPEND_LINES_LISTENERS.add(java.util.Objects.requireNonNull(listener, "listener"));
+        APPEND_LINES_LISTENERS.add(listener);
     }
 
     public static boolean removePreRenderListener(Consumer<PreRenderEvent> listener) {
@@ -59,9 +51,7 @@ public class TipEventManager {
         return APPEND_LINES_LISTENERS.remove(listener);
     }
 
-    /**
-     * 触发自定义内容渲染前事件。
-     */
+    /// 触发自定义内容渲染前事件。
     public static PreRenderEvent firePreRender(ItemStack stack) {
         PreRenderEvent event = new PreRenderEvent(stack);
         for (Consumer<PreRenderEvent> listener : PRE_RENDER_LISTENERS) {
@@ -71,9 +61,7 @@ public class TipEventManager {
         return event;
     }
 
-    /**
-     * 触发变量解析事件。
-     */
+    /// 触发变量解析事件。
     public static VariableResolveEvent fireVariableResolve(String variableName, ItemStack stack) {
         VariableResolveEvent event = new VariableResolveEvent(variableName, stack);
         for (Consumer<VariableResolveEvent> listener : VARIABLE_RESOLVE_LISTENERS) {
@@ -83,9 +71,7 @@ public class TipEventManager {
         return event;
     }
 
-    /**
-     * 收集额外 tooltip 文本行。
-     */
+    /// 收集额外 tooltip 文本行。
     public static AppendLinesEvent fireAppendLines(ItemStack stack) {
         AppendLinesEvent event = new AppendLinesEvent(stack);
         for (Consumer<AppendLinesEvent> listener : APPEND_LINES_LISTENERS) {
@@ -105,9 +91,7 @@ public class TipEventManager {
         }
     }
 
-    /**
-     * 自定义内容渲染前事件。
-     */
+    /// 自定义内容渲染前事件。
     public static class PreRenderEvent {
         private ItemStack itemStack;
         private boolean canceled;
@@ -133,9 +117,7 @@ public class TipEventManager {
         }
     }
 
-    /**
-     * 变量解析事件。
-     */
+    /// 变量解析事件。
     public static class VariableResolveEvent {
         private final String variableName;
         private final ItemStack itemStack;
@@ -163,21 +145,17 @@ public class TipEventManager {
             return value;
         }
 
-        /**
-         * 设置变量值，并标记为已解析。
-         */
+        /// 设置变量值，并标记为已解析。
         public void setValue(String value) {
             this.value = value;
             this.resolved = true;
         }
     }
 
-    /**
-     * Tooltip 额外文本追加事件。
-     */
+    /// Tooltip 额外文本追加事件。
     public static class AppendLinesEvent {
         private final ItemStack itemStack;
-        private final List<String> lines = new java.util.ArrayList<>();
+        private final List<String> lines = new ArrayList<>();
 
         public AppendLinesEvent(ItemStack itemStack) {
             this.itemStack = itemStack;
@@ -188,7 +166,7 @@ public class TipEventManager {
         }
 
         public void addLine(String line) {
-            lines.add(java.util.Objects.requireNonNull(line, "line"));
+            lines.add(line);
         }
 
         public List<String> getLines() {

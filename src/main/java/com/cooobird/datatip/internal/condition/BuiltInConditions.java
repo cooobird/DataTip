@@ -7,9 +7,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.Map;
 
-/**
- * 内置条件判断入口。
- */
+/// 内置条件判断入口。
 public final class BuiltInConditions {
     private BuiltInConditions() {
     }

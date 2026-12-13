@@ -1,13 +1,19 @@
 package com.cooobird.datatip.api.content;
 
-import com.cooobird.datatip.api.TipLayoutContext;
+import com.cooobird.datatip.api.TipContent;
 import com.cooobird.datatip.api.TipRenderContext;
 import com.cooobird.datatip.api.layout.OverflowPolicy;
+import com.cooobird.datatip.api.layout.PreparedLayout;
+import com.cooobird.datatip.api.layout.TipPrepareContext;
+import com.cooobird.datatip.api.node.BindableContent;
+import com.cooobird.datatip.api.node.BindingValues;
+import com.cooobird.datatip.api.render.RenderPhase;
+import com.cooobird.datatip.internal.layout.ContentBounds;
 import com.cooobird.datatip.internal.layout.PreparedLeafSupport;
 
-/**
- * 分割线内容，用于视觉上分隔不同的内容区域。
- */
+import java.util.Set;
+
+/// 分割线内容，用于视觉上分隔不同的内容区域。
 public record DividerContent(
     int color,          // 颜色
     int thickness,      // 厚度
@@ -16,8 +22,7 @@ public record DividerContent(
     int marginBottom,   // 下边距
     DividerStyle style, // 样式
     WidthMode widthMode // 宽度模式
-) implements com.cooobird.datatip.api.layout.PreparedContent {
-
+) implements BindableContent {
     public DividerContent(
         int color,
         int thickness,
@@ -72,80 +77,31 @@ public record DividerContent(
         return new DividerContent(0xFF555555, 1, 0, 2, 2, DividerStyle.DOTTED, WidthMode.FILL);
     }
 
+    private static final Set<String> BINDINGS = Set.of("color", "thickness", "width");
+
     @Override
-    public int getHeight(int maxWidth) {
-        return ContentBounds.add(marginTop, thickness, marginBottom);
+    public Set<String> bindingKeys() {
+        return BINDINGS;
     }
 
     @Override
-    public int getWidth(int maxWidth) {
-        return widthMode == WidthMode.FILL ? 0 : width;
+    public TipContent bind(BindingValues values) {
+        return new DividerContent(values.color("color", color), values.pixels("thickness", thickness, 1),
+            values.pixels("width", width, 0), marginTop, marginBottom, style, widthMode);
     }
 
     @Override
-    public int getWidth(TipLayoutContext context) {
-        return widthMode == WidthMode.FILL ? 0 : width;
-    }
-
-    @Override
-    public void render(TipRenderContext context, int x, int y, int maxWidth, float alpha) {
-        if (alpha <= 0) return;
-
-        int lineWidth = widthMode == WidthMode.FILL ? maxWidth : Math.min(width, maxWidth);
-        int lineX = switch (widthMode) {
-            case FILL, FIXED -> x;
-            case CENTERED -> x + (maxWidth - lineWidth) / 2;
-        };
-        int lineY = y + marginTop;
-        int renderColor = TipRenderContext.applyAlpha(color, alpha);
-
-        switch (style) {
-            case SOLID -> context.fill(lineX, lineY, lineX + lineWidth, lineY + thickness, renderColor);
-            case DASHED -> {
-                int segLen = 8, gap = 4, curX = lineX;
-                while (curX < lineX + lineWidth) {
-                    int endX = Math.min(curX + segLen, lineX + lineWidth);
-                    context.fill(curX, lineY, endX, lineY + thickness, renderColor);
-                    curX += segLen + gap;
-                }
-            }
-            case DOTTED -> {
-                int dotSize = 2, dotGap = 4, curX = lineX;
-                while (curX < lineX + lineWidth) {
-                    context.fill(curX, lineY, curX + dotSize, lineY + thickness, renderColor);
-                    curX += dotSize + dotGap;
-                }
-            }
-        }
-    }
-
-    @Override
-    public com.cooobird.datatip.api.layout.PreparedLayout prepare(
-        com.cooobird.datatip.api.layout.TipPrepareContext context
-    ) {
-        int height = getHeight(0);
+    public PreparedLayout prepare(TipPrepareContext context) {
         if (widthMode == WidthMode.FILL) {
-            return PreparedLeafSupport.empty(0, height);
+            int height = ContentBounds.add(marginTop, thickness, marginBottom);
+            return PreparedLeafSupport.empty(0, height).withFillWidth(w -> prepareWidth(w, w));
         }
-        int allocatedWidth = (int) Math.min(
-            width,
-            context.measureSpec().hardMaxWidth()
-        );
+        int allocatedWidth = (int) Math.min(width, context.measureSpec().hardMaxWidth());
         return prepareWidth(width, allocatedWidth);
     }
 
-    com.cooobird.datatip.api.layout.PreparedLayout prepareAllocated(
-        int allocatedWidth
-    ) {
-        int safeWidth = Math.max(0, allocatedWidth);
-        return prepareWidth(safeWidth, safeWidth);
-    }
-
-    private com.cooobird.datatip.api.layout.PreparedLayout prepareWidth(
-        int naturalWidth,
-        int allocatedWidth
-    ) {
-        int totalHeight = getHeight(allocatedWidth);
+    private PreparedLayout prepareWidth(int naturalWidth, int allocatedWidth) {
+        int totalHeight = ContentBounds.add(marginTop, thickness, marginBottom);
         int lineY = marginTop;
         return PreparedLeafSupport.draw(
             naturalWidth,
@@ -155,25 +111,13 @@ public record DividerContent(
             allocatedWidth,
             totalHeight,
             OverflowPolicy.SCALE_DOWN,
-            com.cooobird.datatip.api.render.RenderPhase.VISUAL_2D,
+            RenderPhase.VISUAL_2D,
             "divider",
-            (context, x, y, alpha) -> drawPrepared(
-                context,
-                x,
-                y + lineY,
-                allocatedWidth,
-                alpha
-            )
+            (context, x, y, alpha) -> drawPrepared(context, x, y + lineY, allocatedWidth, alpha)
         );
     }
 
-    private void drawPrepared(
-        TipRenderContext context,
-        int x,
-        int y,
-        int lineWidth,
-        float alpha
-    ) {
+    private void drawPrepared(TipRenderContext context, int x, int y, int lineWidth, float alpha) {
         int renderColor = TipRenderContext.applyAlpha(color, alpha);
         int right = x + lineWidth;
         switch (style) {
@@ -183,13 +127,7 @@ public record DividerContent(
                 int gap = 4;
                 for (int current = x; current < right;
                      current += segmentLength + gap) {
-                    context.fill(
-                        current,
-                        y,
-                        Math.min(current + segmentLength, right),
-                        y + thickness,
-                        renderColor
-                    );
+                    context.fill(current, y, Math.min(current + segmentLength, right), y + thickness, renderColor);
                 }
             }
             case DOTTED -> {
@@ -197,13 +135,7 @@ public record DividerContent(
                 int gap = 4;
                 for (int current = x; current < right;
                      current += dotSize + gap) {
-                    context.fill(
-                        current,
-                        y,
-                        Math.min(current + dotSize, right),
-                        y + thickness,
-                        renderColor
-                    );
+                    context.fill(current, y, Math.min(current + dotSize, right), y + thickness, renderColor);
                 }
             }
         }

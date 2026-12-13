@@ -2,9 +2,7 @@ package com.cooobird.datatip.api.content;
 
 import com.cooobird.datatip.config.DatatipConfig;
 
-/**
- * TextContent 默认配置读取。
- */
+/// TextContent 默认配置读取。
 public final class TextContentDefaults {
     private static final int FALLBACK_COLOR = 0xFFAAAAAA;
     private static final int FALLBACK_LINE_HEIGHT = 9;

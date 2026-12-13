@@ -1,8 +1,6 @@
 package com.cooobird.datatip.api.layout;
 
-/**
- * 使用 long 保存的非负 Tooltip 尺寸。
- */
+/// 使用 long 保存的非负 Tooltip 尺寸。
 public record TipSize(long width, long height) {
     public static final TipSize ZERO = new TipSize(0, 0);
 

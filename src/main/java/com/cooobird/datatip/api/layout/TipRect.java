@@ -1,8 +1,6 @@
 package com.cooobird.datatip.api.layout;
 
-/**
- * 使用 long 坐标的 Tooltip 矩形。
- */
+/// 使用 long 坐标的 Tooltip 矩形。
 public record TipRect(long x, long y, long width, long height) {
     public static final TipRect ZERO = new TipRect(0, 0, 0, 0);
 
@@ -28,17 +26,21 @@ public record TipRect(long x, long y, long width, long height) {
         return new TipSize(width, height);
     }
 
+    public TipRect translate(long dx, long dy) {
+        return dx == 0 && dy == 0 ? this : new TipRect(TipMath.add(x, dx), TipMath.add(y, dy), width, height);
+    }
+
+    public boolean intersects(TipRect other) {
+        return width > 0 && height > 0 && other.width > 0 && other.height > 0
+            && right() > other.x && bottom() > other.y && x < other.right() && y < other.bottom();
+    }
+
     public TipRect union(TipRect other) {
         long left = Math.min(x, other.x);
         long top = Math.min(y, other.y);
         long right = Math.max(right(), other.right());
         long bottom = Math.max(bottom(), other.bottom());
-        return new TipRect(
-            left,
-            top,
-            TipMath.distance(right, left),
-            TipMath.distance(bottom, top)
-        );
+        return new TipRect(left, top, TipMath.distance(right, left), TipMath.distance(bottom, top));
     }
 
     public TipRect intersection(TipRect other) {
@@ -46,12 +48,7 @@ public record TipRect(long x, long y, long width, long height) {
         long top = Math.max(y, other.y);
         long right = Math.min(right(), other.right());
         long bottom = Math.min(bottom(), other.bottom());
-        return new TipRect(
-            left,
-            top,
-            TipMath.distance(right, left),
-            TipMath.distance(bottom, top)
-        );
+        return new TipRect(left, top, TipMath.distance(right, left), TipMath.distance(bottom, top));
     }
 
     public boolean contains(TipRect other) {

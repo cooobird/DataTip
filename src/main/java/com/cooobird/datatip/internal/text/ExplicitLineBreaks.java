@@ -1,8 +1,6 @@
 package com.cooobird.datatip.internal.text;
 
-/**
- * 解码文本中的显式换行标记。
- */
+/// 解码文本中的显式换行标记。
 final class ExplicitLineBreaks {
     private ExplicitLineBreaks() {
     }

@@ -1,6 +1,11 @@
 {
+    "command.datatip.debug_layout.off": "Layout debug off",
+    "command.datatip.debug_layout.bounds": "Layout bounds on. Green viewport, cyan allocation, yellow draw bounds, red clipping.",
+    "command.datatip.debug_layout.details": "Layout details on. Hold Alt and scroll to inspect one region at a time.",
+    "command.datatip.debug_layout.scroll": "Alt + wheel",
+    "command.datatip.debug_layout.slot": "Slot %s   Z %s",
     "command.datatip.export_schema.success": "Exported DataTip JSON schema to %s",
-    "command.datatip.export_schema.failed": "Failed to export DataTip JSON schema. See the log for details.",
+    "command.datatip.export_schema.failed": "Failed to export DataTip JSON schema to %s. See the log for details.",
     "tooltip.datatip.hold_shift": "Hold %s to view detailed information",
     "tooltip.datatip.scroll_hint": "Hold %s and use the mouse wheel to view more content",
     "key.categories.datatip": "DataTip",

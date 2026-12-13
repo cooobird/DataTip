@@ -3,14 +3,12 @@ package com.cooobird.datatip.internal.variable;
 import com.cooobird.datatip.api.condition.ItemComponentMatcher;
 import net.minecraft.world.item.ItemStack;
 
-/**
- * 解析 {component:path} 和 {custom_data:path} 变量。
- */
-public final class DataVariableResolver {
+/// 解析 {component:path} 和 {custom_data:path} 变量。
+final class DataVariableResolver {
     private DataVariableResolver() {
     }
 
-    public static String resolve(String text, ItemStack stack) {
+    static String resolve(String text, ItemStack stack) {
         StringBuilder result = new StringBuilder();
         int i = 0;
         while (i < text.length()) {

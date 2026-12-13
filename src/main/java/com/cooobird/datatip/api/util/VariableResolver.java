@@ -1,74 +1,38 @@
 package com.cooobird.datatip.api.util;
 
 import com.cooobird.datatip.api.expression.ExpressionParser;
-import com.cooobird.datatip.api.session.ItemStackFingerprint;
-import com.cooobird.datatip.api.session.TooltipSession;
-import com.cooobird.datatip.api.session.TooltipSessionContext;
-import com.cooobird.datatip.internal.variable.*;
+import com.cooobird.datatip.internal.variable.VariablePipeline;
+import com.cooobird.datatip.internal.variable.VariableRegistry;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.function.Function;
 
-/**
- * 变量解析器。
- * <p>
- * 支持在文本中使用变量占位符，例如 {durability}、{count}、{component:path} 和表达式。
- * </p>
- *
- * @author cooobird
- * @see ExpressionParser
- * @since 1.2.0
- */
+/// 变量解析器。
+///
+/// 支持在文本中使用变量占位符，例如 {durability}、{count}、{component:path} 和表达式。
+///
+/// @author cooobird
+/// @see ExpressionParser
+/// @since 1.2.0
 public class VariableResolver {
-    /**
-     * 清空变量解析缓存。
-     */
+    /// 清空变量解析缓存。
     public static void clearCache() {
-        VariableCache.clear();
+        VariablePipeline.clearCache();
     }
 
-    /**
-     * 解析文本中的变量。
-     *
-     * @param text  包含变量或表达式的文本
-     * @param stack 物品栈
-     * @return 替换后的文本
-     */
+    /// 解析文本中的变量。
+    ///
+    /// @param text  包含变量或表达式的文本
+    /// @param stack 物品栈
+    /// @return 替换后的文本
     public static String resolve(String text, ItemStack stack) {
-        if (text == null || !text.contains("{")) {
-            return text;
-        }
-
-        boolean itemStatic = VariableRegistry.isItemStatic(text);
-        ItemStackFingerprint item = null;
-        if (itemStatic) {
-            TooltipSession session = TooltipSessionContext.current();
-            item = session != null
-                ? session.dependencies().itemFingerprint()
-                : ItemStackFingerprint.capture(stack);
-            String cached = VariableCache.get(text, item);
-            if (cached != null) {
-                return cached;
-            }
-        }
-
-        String result = DataVariableResolver.resolve(text, stack);
-        RegisteredVariableResolver.Result registered = RegisteredVariableResolver.resolve(result, stack);
-        result = EventVariableResolver.resolve(registered.text(), stack);
-        result = ExpressionVariableResolver.resolve(result, registered.variables());
-
-        if (itemStatic) {
-            VariableCache.put(text, item, result);
-        }
-        return result;
+        return VariablePipeline.resolve(text, stack);
     }
 
-    /**
-     * 注册自定义变量。
-     *
-     * @param name     变量名，不含大括号
-     * @param resolver 解析函数
-     */
+    /// 注册自定义变量。
+    ///
+    /// @param name     变量名，不含大括号
+    /// @param resolver 解析函数
     public static void registerVariable(String name, Function<ItemStack, String> resolver) {
         VariableRegistry.register(name, resolver);
     }

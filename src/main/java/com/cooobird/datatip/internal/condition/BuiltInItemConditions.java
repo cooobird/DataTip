@@ -10,14 +10,13 @@ import net.minecraft.world.item.ItemStack;
 
 import java.util.Map;
 
-/**
- * 物品相关内置条件。
- */
+/// 物品相关内置条件。
 final class BuiltInItemConditions {
     private BuiltInItemConditions() {
     }
 
     static void registerTo(Map<String, ConditionChecker.CustomCondition> conditions) {
+        conditions.put("rarity", (value, stack, player, level) -> checkRarity(value, stack));
         conditions.put("enchanted", (value, stack, player, level) -> checkEnchanted(value, stack));
         conditions.put("damage", (value, stack, player, level) -> checkDamage(value, stack));
         conditions.put("count", (value, stack, player, level) -> checkCount(value, stack));
@@ -28,6 +27,7 @@ final class BuiltInItemConditions {
 
     static Boolean check(ConditionChecker.Condition condition, ItemStack stack) {
         return switch (condition.type()) {
+            case "rarity" -> checkRarity(condition.value(), stack);
             case "enchanted" -> checkEnchanted(condition.value(), stack);
             case "damage" -> checkDamage(condition.value(), stack);
             case "count" -> checkCount(condition.value(), stack);
@@ -36,6 +36,10 @@ final class BuiltInItemConditions {
             case "item_tag" -> checkItemTag(condition.value(), stack);
             default -> null;
         };
+    }
+
+    private static boolean checkRarity(Object value, ItemStack stack) {
+        return value instanceof String rarity && stack.getRarity().name().equalsIgnoreCase(rarity);
     }
 
     private static boolean checkEnchanted(Object value, ItemStack stack) {

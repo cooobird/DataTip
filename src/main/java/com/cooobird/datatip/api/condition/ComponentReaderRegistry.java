@@ -14,12 +14,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 
-/**
- * 数据组件读取器注册表。
- * <p>
- * 其他代码可以在这里注册 DataTip 不内置支持的数据组件读取逻辑。
- * </p>
- */
+/// 数据组件读取器注册表。
+///
+/// 其他代码可以在这里注册 DataTip 不内置支持的数据组件读取逻辑。
 public final class ComponentReaderRegistry {
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final Map<String, ComponentValueReader> READERS = new ConcurrentHashMap<>();

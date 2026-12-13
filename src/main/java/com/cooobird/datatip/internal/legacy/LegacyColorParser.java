@@ -3,9 +3,7 @@ package com.cooobird.datatip.internal.legacy;
 import com.cooobird.datatip.api.util.ColorParser;
 import com.cooobird.datatip.config.DatatipConfig;
 
-/**
- * 旧格式颜色解析工具。
- */
+/// 旧格式颜色解析工具。
 final class LegacyColorParser {
     private static final int FALLBACK_COLOR = 0xFFAAAAAA;
 

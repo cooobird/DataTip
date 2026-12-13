@@ -1,6 +1,11 @@
 {
+    "command.datatip.debug_layout.off": "布局调试已关闭",
+    "command.datatip.debug_layout.bounds": "布局边界已开启。绿色为视口，青色为占位，黄色为绘制范围，红色为裁剪。",
+    "command.datatip.debug_layout.details": "布局详情已开启。按住 Alt 滚动鼠标滚轮，逐项查看高亮区域。",
+    "command.datatip.debug_layout.scroll": "Alt + 滚轮 切换",
+    "command.datatip.debug_layout.slot": "占位 %s   Z %s",
     "command.datatip.export_schema.success": "已将 DataTip JSON Schema 导出到 %s",
-    "command.datatip.export_schema.failed": "DataTip JSON Schema 导出失败，请查看日志。",
+    "command.datatip.export_schema.failed": "无法导出 DataTip JSON Schema 到 %s，请查看日志。",
     "tooltip.datatip.hold_shift": "按住%s查看详细信息",
     "tooltip.datatip.scroll_hint": "按住%s并滚动鼠标滚轮查看更多内容",
     "key.categories.datatip": "DataTip",

@@ -1,19 +1,12 @@
 package com.cooobird.datatip.internal.legacy;
 
 import com.cooobird.datatip.api.content.BaseTextContent;
+import com.cooobird.datatip.api.content.TextAppearance;
 import com.cooobird.datatip.api.content.TextContent;
 import com.google.gson.JsonObject;
 
-/**
- * 旧格式文本样式。
- */
-record LegacyTextStyle(
-    int color,
-    boolean bold,
-    boolean italic,
-    boolean underlined,
-    boolean strikethrough
-) {
+/// 旧格式文本样式。
+record LegacyTextStyle(int color, boolean bold, boolean italic, boolean underlined, boolean strikethrough) {
     static LegacyTextStyle fromTopLevel(JsonObject obj) {
         int color = obj.has("color") ? LegacyColorParser.parse(obj.get("color").getAsString()) : LegacyColorParser.defaultColor();
         boolean bold = obj.has("bold") && obj.get("bold").getAsBoolean();
@@ -34,9 +27,13 @@ record LegacyTextStyle(
         return new LegacyTextStyle(color, bold, italic, underlined, strikethrough);
     }
 
+    TextAppearance appearance() {
+        return new TextAppearance(null, color, null, true, BaseTextContent.TextAlign.LEFT, 12,
+            bold, italic, underlined, strikethrough, false);
+    }
+
     TextContent toTextContent(String text) {
-        return new TextContent(text, null, null, null, null, null, color, null, true,
-            BaseTextContent.TextAlign.LEFT, 12, 0, bold, italic, underlined, strikethrough, false);
+        return TextContent.of(text, appearance());
     }
 
     BaseTextContent.LangStyle toLangStyle(String text) {

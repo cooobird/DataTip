@@ -3,32 +3,18 @@ package com.cooobird.datatip.api.render;
 import com.cooobird.datatip.api.layout.TipRect;
 import org.joml.Matrix4f;
 
-/**
- * Tooltip 命令树使用的二维仿射变换。
- *
- * <p>变换保留在命令组上，只有遍历叶命令时才组合，避免容器每嵌套一层就<br>
- * 复制全部后代命令。</p>
- */
-public record RenderTransform(
-    double m00,
-    double m01,
-    double m02,
-    double m10,
-    double m11,
-    double m12
-) {
-    public static final RenderTransform IDENTITY = new RenderTransform(
-        1.0, 0.0, 0.0,
-        0.0, 1.0, 0.0
-    );
+/// Tooltip 命令树使用的二维仿射变换。
+///
+/// 变换保留在命令组上，只有遍历叶命令时才组合，避免容器每嵌套一层就
+/// 复制全部后代命令。
+public record RenderTransform(double m00, double m01, double m02, double m10, double m11, double m12) {
+    public static final RenderTransform IDENTITY = new RenderTransform(1.0, 0.0, 0.0, 0.0, 1.0, 0.0);
 
     public RenderTransform {
         if (!Double.isFinite(m00) || !Double.isFinite(m01)
             || !Double.isFinite(m02) || !Double.isFinite(m10)
             || !Double.isFinite(m11) || !Double.isFinite(m12)) {
-            throw new IllegalArgumentException(
-                "Render transform values must be finite"
-            );
+            throw new IllegalArgumentException("Render transform values must be finite");
         }
     }
 
@@ -62,10 +48,10 @@ public record RenderTransform(
         );
     }
 
-    /**
-     * 返回先执行 {@code local}、再执行当前变换的组合。
-     */
+    /// 返回先执行 `local`、再执行当前变换的组合。
     public RenderTransform compose(RenderTransform local) {
+        if (local == IDENTITY) return this;
+        if (this == IDENTITY) return local;
         return new RenderTransform(
             m00 * local.m00 + m01 * local.m10,
             m00 * local.m01 + m01 * local.m11,
@@ -93,12 +79,7 @@ public record RenderTransform(
         long top = floor(Math.min(Math.min(ay, by), Math.min(cy, dy)));
         long right = ceil(Math.max(Math.max(ax, bx), Math.max(cx, dx)));
         long bottom = ceil(Math.max(Math.max(ay, by), Math.max(cy, dy)));
-        return new TipRect(
-            left,
-            top,
-            distance(right, left),
-            distance(bottom, top)
-        );
+        return new TipRect(left, top, distance(right, left), distance(bottom, top));
     }
 
     public Matrix4f matrix() {

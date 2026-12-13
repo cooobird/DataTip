@@ -8,18 +8,17 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
-/**
- * 负责把旧格式的单个条目转换成 TipContent。
- */
+/// 负责把旧格式的单个条目转换成 TipContent。
 final class LegacyContentConverter {
-
     private LegacyContentConverter() {
     }
 
     @Nullable
-    static TipContent convertEntry(String key, JsonElement value) {
+    static TipContent convertEntry(JsonElement value) {
         if (value.isJsonArray()) {
             return convertStringArray(value.getAsJsonArray());
         } else if (value.isJsonObject()) {
@@ -31,69 +30,69 @@ final class LegacyContentConverter {
     }
 
     private static TipContent convertStringArray(JsonArray array) {
-        VBoxContent vbox = VBoxContent.create();
+        List<TipContent> children = new ArrayList<>();
 
         for (JsonElement element : array) {
             if (element.isJsonPrimitive()) {
-                vbox.addChild(TextContent.of(element.getAsString()));
+                children.add(TextContent.of(element.getAsString()));
             }
         }
 
-        return vbox;
+        return new VBoxContent(children, 0, 0, VBoxContent.HorizontalAlign.LEFT);
     }
 
     private static TipContent convertObject(JsonObject obj) {
-        VBoxContent vbox = VBoxContent.create();
+        List<TipContent> children = new ArrayList<>();
         LegacyTextStyle topStyle = LegacyTextStyle.fromTopLevel(obj);
 
         if (obj.has("text")) {
             JsonElement textElement = obj.get("text");
 
             if (textElement.isJsonArray()) {
-                convertTextArray(textElement.getAsJsonArray(), vbox, topStyle);
+                convertTextArray(textElement.getAsJsonArray(), children, topStyle);
             } else if (textElement.isJsonObject()) {
-                convertTextObject(textElement.getAsJsonObject(), vbox, topStyle);
+                convertTextObject(textElement.getAsJsonObject(), children, topStyle);
             } else if (textElement.isJsonPrimitive()) {
-                vbox.addChild(topStyle.toTextContent(textElement.getAsString()));
+                children.add(topStyle.toTextContent(textElement.getAsString()));
             }
         }
 
-        return unwrapSingleText(vbox);
+        return unwrapSingleText(children);
     }
 
-    private static TipContent unwrapSingleText(VBoxContent vbox) {
-        if (vbox.children().size() == 1) {
-            TipContent singleChild = vbox.children().getFirst();
+    private static TipContent unwrapSingleText(List<TipContent> children) {
+        if (children.size() == 1) {
+            TipContent singleChild = children.getFirst();
             if (singleChild instanceof TextContent) {
                 return singleChild;
             }
         }
 
-        return vbox;
+        return new VBoxContent(children, 0, 0, VBoxContent.HorizontalAlign.LEFT);
     }
 
-    private static void convertTextArray(JsonArray array, VBoxContent vbox, LegacyTextStyle topStyle) {
+    private static void convertTextArray(JsonArray array, List<TipContent> children, LegacyTextStyle topStyle) {
         for (JsonElement item : array) {
             if (item.isJsonPrimitive()) {
-                vbox.addChild(topStyle.toTextContent(item.getAsString()));
+                children.add(topStyle.toTextContent(item.getAsString()));
             } else if (item.isJsonObject()) {
-                vbox.addChild(convertStyledLine(item.getAsJsonObject(), topStyle));
+                children.add(convertStyledLine(item.getAsJsonObject(), topStyle));
             }
         }
     }
 
-    private static void convertTextObject(JsonObject textObj, VBoxContent vbox, LegacyTextStyle topStyle) {
+    private static void convertTextObject(JsonObject textObj, List<TipContent> children, LegacyTextStyle topStyle) {
         if (isMultiLanguageText(textObj)) {
-            LegacyMultiLanguageTextConverter.convert(textObj, vbox, topStyle);
+            LegacyMultiLanguageTextConverter.convert(textObj, children, topStyle);
             return;
         }
 
         for (Map.Entry<String, JsonElement> langEntry : textObj.entrySet()) {
             JsonElement value = langEntry.getValue();
             if (value.isJsonArray()) {
-                convertTextArray(value.getAsJsonArray(), vbox, topStyle);
+                convertTextArray(value.getAsJsonArray(), children, topStyle);
             } else if (value.isJsonPrimitive()) {
-                vbox.addChild(topStyle.toTextContent(value.getAsString()));
+                children.add(topStyle.toTextContent(value.getAsString()));
             }
         }
     }

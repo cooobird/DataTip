@@ -8,9 +8,7 @@ import com.cooobird.datatip.api.render.*;
 
 import java.util.List;
 
-/**
- * 已冻结二维或模型绘制动作的叶节点布局构造器。
- */
+/// 已冻结二维或模型绘制动作的叶节点布局构造器。
 public final class PreparedLeafSupport {
     private PreparedLeafSupport() {
     }
@@ -27,18 +25,8 @@ public final class PreparedLeafSupport {
         String token,
         PreparedImageDraw draw
     ) {
-        TipRect natural = new TipRect(
-            0,
-            0,
-            Math.max(0, naturalWidth),
-            Math.max(0, naturalHeight)
-        );
-        TipRect allocated = new TipRect(
-            0,
-            0,
-            Math.max(0, allocatedWidth),
-            Math.max(0, allocatedHeight)
-        );
+        TipRect natural = new TipRect(0, 0, Math.max(0, naturalWidth), Math.max(0, naturalHeight));
+        TipRect allocated = new TipRect(0, 0, Math.max(0, allocatedWidth), Math.max(0, allocatedHeight));
         if (allocated.width() == 0 && allocated.height() == 0) {
             return empty(0, 0);
         }
@@ -51,28 +39,15 @@ public final class PreparedLeafSupport {
                 "Prepared leaf support does not accept ordinary text"
             );
         };
-        RenderCommand command = RenderCommand.positioned(
-            phase,
-            0,
-            0,
-            allocated,
-            null,
-            payload
-        );
+        RenderCommand command = RenderCommand.positioned(phase, 0, 0, allocated, null, payload);
         return PreparedLayout.create(
             natural,
-            new TipSize(
-                Math.max(0, preferredWidth),
-                Math.max(0, preferredHeight)
-            ),
+            new TipSize(Math.max(0, preferredWidth), Math.max(0, preferredHeight)),
             allocated,
             allocated,
             null,
             overflowPolicy,
-            new RenderCommandPipeline(
-                List.of(),
-                RenderCommandGroup.root(List.of(command))
-            )
+            new RenderCommandPipeline(RenderCommandGroup.root(List.of(command)))
         );
     }
 

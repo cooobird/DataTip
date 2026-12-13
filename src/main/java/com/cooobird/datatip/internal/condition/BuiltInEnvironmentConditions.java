@@ -11,9 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/**
- * 环境相关内置条件。
- */
+/// 环境相关内置条件。
 final class BuiltInEnvironmentConditions {
     private BuiltInEnvironmentConditions() {
     }
