@@ -4,7 +4,7 @@ import com.cooobird.datatip.api.condition.ConditionChecker;
 import com.cooobird.datatip.internal.input.ClientKeyState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -61,12 +61,12 @@ final class BuiltInPlayerConditions {
     }
 
     private static boolean isHeld(String itemStr, ItemStack mainHand, ItemStack offHand) {
-        ResourceLocation itemId = ResourceLocation.tryParse(itemStr);
+        Identifier itemId = Identifier.tryParse(itemStr);
         if (itemId == null) {
             return false;
         }
 
-        Item item = BuiltInRegistries.ITEM.get(itemId);
+        Item item = BuiltInRegistries.ITEM.getValue(itemId);
         return mainHand.is(item) || offHand.is(item);
     }
 

@@ -8,13 +8,13 @@ import com.cooobird.datatip.api.node.BindingValues;
 import com.cooobird.datatip.api.render.RenderPhase;
 import com.cooobird.datatip.internal.layout.ContentBounds;
 import com.cooobird.datatip.internal.layout.PreparedVisualLayout;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Set;
 
 /// 图片内容，渲染自定义纹理图片。
 public record ImageContent(
-    ResourceLocation texture,  // 纹理资源路径
+    Identifier texture,  // 纹理资源路径
     int width,                 // 渲染宽度
     int height,                // 渲染高度
     int u,                     // 纹理 U 偏移
@@ -29,7 +29,7 @@ public record ImageContent(
         textureHeight = ContentBounds.dimension(textureHeight);
     }
 
-    public static ImageContent of(ResourceLocation texture, int width, int height) {
+    public static ImageContent of(Identifier texture, int width, int height) {
         return new ImageContent(texture, width, height, 0, 0, width, height);
     }
 
@@ -57,7 +57,7 @@ public record ImageContent(
             context, drawWidth, drawHeight, RenderPhase.VISUAL_2D, "image",
             (graphics, x, y, scale, alpha) -> graphics.blit(
                 texture, x, y, ContentBounds.scaledSize(drawWidth, scale), ContentBounds.scaledSize(drawHeight, scale),
-                u, v, width, height, textureWidth, textureHeight
+                u, v, width, height, textureWidth, textureHeight, alpha
             )
         );
     }

@@ -137,7 +137,7 @@ public final class PreparedTypewriterLayout {
             if (drawCursor) visible = visible.concat(CURSOR);
             if (visible.isEmpty()) continue;
 
-            context.graphics().drawString(
+            context.graphics().text(
                 font,
                 Component.literal(visible).withStyle(segment.style()),
                 coordinate((long) x + segment.x()),

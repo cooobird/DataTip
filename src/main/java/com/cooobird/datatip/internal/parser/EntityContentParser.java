@@ -6,7 +6,7 @@ import com.cooobird.datatip.api.content.EntityContent;
 import com.cooobird.datatip.api.content.ModelSettings;
 import com.google.gson.JsonObject;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 
 /// 解析主体参数，标签由 TipTreeParser 统一组装。
@@ -15,9 +15,9 @@ final class EntityContentParser implements ContentParser {
     public EntityContent parse(JsonObject json, ParseContext context) {
         // 解析实体类型
         String entityId = context.getString(json, "entity", "minecraft:pig");
-        ResourceLocation entityLocation = ResourceLocation.parse(entityId);
+        Identifier entityLocation = Identifier.parse(entityId);
 
-        EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.get(entityLocation);
+        EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.getValue(entityLocation);
         if (entityType == null) {
             entityType = EntityType.PIG;  // 回退到默认实体
         }

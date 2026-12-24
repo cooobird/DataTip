@@ -1,29 +1,31 @@
 package com.cooobird.datatip.api;
 
 import com.cooobird.datatip.api.util.VariableResolver;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix3x2fStack;
 
 /// Tooltip 渲染上下文。
-/// 封装 GuiGraphics、字体、动画状态和当前物品栈，提供内容渲染时需要的常用绘制方法。
+/// 封装 GuiGraphicsExtractor、字体、动画状态和当前物品栈，提供内容渲染时需要的常用绘制方法。
 ///
-/// @param graphics    GuiGraphics 实例
+/// @param graphics    GuiGraphicsExtractor 实例
 /// @param font        字体渲染器
 /// @param tickCount   当前 tick 计数
 /// @param partialTick 帧间插值
 /// @param itemStack   当前物品栈，用于变量解析
 /// @author cooobird
 /// @since 1.2.0
-public record TipRenderContext(GuiGraphics graphics, Font font, int tickCount, float partialTick, ItemStack itemStack,
+public record TipRenderContext(GuiGraphicsExtractor graphics, Font font, int tickCount, float partialTick, ItemStack itemStack,
                                double hoverSeconds) {
-    public TipRenderContext(GuiGraphics graphics, Font font, int tickCount, float partialTick, ItemStack itemStack) {
+    public TipRenderContext(GuiGraphicsExtractor graphics, Font font, int tickCount, float partialTick, ItemStack itemStack) {
         this(graphics, font, tickCount, partialTick, itemStack, 0);
     }
 
@@ -39,12 +41,12 @@ public record TipRenderContext(GuiGraphics graphics, Font font, int tickCount, f
     }
 
     /// 创建不绑定物品栈的渲染上下文。
-    public TipRenderContext(GuiGraphics graphics, Font font, int tickCount, float partialTick) {
+    public TipRenderContext(GuiGraphicsExtractor graphics, Font font, int tickCount, float partialTick) {
         this(graphics, font, tickCount, partialTick, ItemStack.EMPTY);
     }
 
     public void drawString(String text, int x, int y, int color) {
-        graphics.drawString(font, text, x, y, color, true);
+        graphics.text(font, text, x, y, color, true);
     }
 
     public void drawStringWithVariables(String text, int x, int y, int color) {
@@ -52,13 +54,13 @@ public record TipRenderContext(GuiGraphics graphics, Font font, int tickCount, f
     }
 
     public void drawString(String text, int x, int y, int color, boolean shadow) {
-        graphics.drawString(font, text, x, y, color, shadow);
+        graphics.text(font, text, x, y, color, shadow);
     }
 
-    public void drawString(String text, int x, int y, int color, @Nullable ResourceLocation customFont) {
+    public void drawString(String text, int x, int y, int color, @Nullable Identifier customFont) {
         if (customFont != null) {
-            Component component = Component.literal(text).withStyle(Style.EMPTY.withFont(customFont));
-            graphics.drawString(font, component, x, y, color, true);
+            Component component = Component.literal(text).withStyle(Style.EMPTY.withFont(new FontDescription.Resource(customFont)));
+            graphics.text(font, component, x, y, color, true);
         } else {
             drawString(text, x, y, color);
         }
@@ -66,37 +68,37 @@ public record TipRenderContext(GuiGraphics graphics, Font font, int tickCount, f
 
     public void drawCenteredString(String text, int x, int y, int color) {
         int width = font.width(text);
-        graphics.drawString(font, text, x - width / 2, y, color, true);
+        graphics.text(font, text, x - width / 2, y, color, true);
     }
 
     public void drawRightAlignedString(String text, int x, int y, int color) {
         int width = font.width(text);
-        graphics.drawString(font, text, x - width, y, color, true);
+        graphics.text(font, text, x - width, y, color, true);
     }
 
     public void drawRightAlignedString(Component text, int x, int y, int color) {
         int width = font.width(text);
-        graphics.drawString(font, text, x - width, y, color, true);
+        graphics.text(font, text, x - width, y, color, true);
     }
 
     public void drawString(Component text, int x, int y, int color) {
-        graphics.drawString(font, text, x, y, color, true);
+        graphics.text(font, text, x, y, color, true);
     }
 
     public void drawString(Component text, int x, int y, int color, boolean shadow) {
-        graphics.drawString(font, text, x, y, color, shadow);
+        graphics.text(font, text, x, y, color, shadow);
     }
 
     public void drawString(FormattedCharSequence text, int x, int y, int color) {
-        graphics.drawString(font, text, x, y, color, true);
+        graphics.text(font, text, x, y, color, true);
     }
 
     public void drawString(FormattedCharSequence text, int x, int y, int color, boolean shadow) {
-        graphics.drawString(font, text, x, y, color, shadow);
+        graphics.text(font, text, x, y, color, shadow);
     }
 
     public void drawCenteredString(Component text, int x, int y, int color) {
-        graphics.drawCenteredString(font, text, x, y, color);
+        graphics.centeredText(font, text, x, y, color);
     }
 
     public int getStringWidth(String text) {
@@ -119,49 +121,55 @@ public record TipRenderContext(GuiGraphics graphics, Font font, int tickCount, f
         graphics.fill(x1, y, x2, y + 1, color);
     }
 
-    public void blit(ResourceLocation texture, int x, int y, int u, int v, int width, int height, int textureWidth, int textureHeight) {
-        graphics.blit(texture, x, y, u, v, width, height, textureWidth, textureHeight);
+    public void blit(Identifier texture, int x, int y, int u, int v, int width, int height, int textureWidth, int textureHeight) {
+        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, width, height, textureWidth, textureHeight);
     }
 
-    public void blit(ResourceLocation texture, int x, int y, int width, int height,
+    public void blit(Identifier texture, int x, int y, int width, int height,
                      float u1, float v1, int u2, int v2, int textureWidth, int textureHeight) {
-        graphics.blit(texture, x, y, width, height, u1, v1, u2, v2, textureWidth, textureHeight);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u1, v1, width, height, u2, v2, textureWidth, textureHeight);
     }
 
-    public void blitSprite(ResourceLocation sprite, int x, int y, int width, int height) {
-        graphics.blitSprite(sprite, x, y, width, height);
+    public void blit(Identifier texture, int x, int y, int width, int height,
+                     float u, float v, int srcWidth, int srcHeight, int textureWidth, int textureHeight, float alpha) {
+        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, u, v, width, height, srcWidth, srcHeight,
+            textureWidth, textureHeight, Math.round(alpha * 255) << 24 | 0xFFFFFF);
+    }
+
+    public void blitSprite(Identifier sprite, int x, int y, int width, int height) {
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, x, y, width, height);
     }
 
     public void renderItem(ItemStack stack, int x, int y) {
-        graphics.renderItem(stack, x, y);
+        graphics.item(stack, x, y);
     }
 
     public void renderItemScaled(ItemStack stack, int x, int y, int size) {
-        graphics.pose().pushPose();
+        graphics.pose().pushMatrix();
         try {
             float scale = size / 16.0f;
-            graphics.pose().translate(x, y, 0);
-            graphics.pose().scale(scale, scale, 1);
-            graphics.renderItem(stack, 0, 0);
+            graphics.pose().translate(x, y);
+            graphics.pose().scale(scale, scale);
+            graphics.item(stack, 0, 0);
         } finally {
-            graphics.pose().popPose();
+            graphics.pose().popMatrix();
         }
     }
 
     public void renderItemDecorations(ItemStack stack, int x, int y) {
-        graphics.renderItemDecorations(font, stack, x, y);
+        graphics.itemDecorations(font, stack, x, y);
     }
 
     public void renderItemDecorations(ItemStack stack, int x, int y, String countText) {
-        graphics.renderItemDecorations(font, stack, x, y, countText);
+        graphics.itemDecorations(font, stack, x, y, countText);
     }
 
     public void renderItemWithDecorations(ItemStack stack, int x, int y) {
-        graphics.renderItem(stack, x, y);
-        graphics.renderItemDecorations(font, stack, x, y);
+        graphics.item(stack, x, y);
+        graphics.itemDecorations(font, stack, x, y);
     }
 
-    public PoseStack pose() {
+    public Matrix3x2fStack pose() {
         return graphics.pose();
     }
 

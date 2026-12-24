@@ -14,14 +14,10 @@ import com.cooobird.datatip.internal.layout.ContentBounds;
 import com.cooobird.datatip.internal.layout.PreparedVisualLayout;
 import com.cooobird.datatip.internal.layout.RotatingModelBounds;
 import com.cooobird.datatip.internal.render.AnimationClock;
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
+import com.cooobird.datatip.internal.render.TooltipModelRenderer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
@@ -63,33 +59,6 @@ public final class EntityContent implements BindableContent {
         return settings.autoRotate() && settings.rotationSpeed() != 0;
     }
 
-    // 渲染实体到 GUI
-    private static void renderEntity(GuiGraphics graphics, Entity entity, int x, int y, int size, float rotation) {
-        // 在修改实体阴影和 GUI 光照前提交原版 Tooltip 缓冲，避免共享状态交叉影响。
-        graphics.flush();
-        PoseStack poseStack = graphics.pose();
-        poseStack.pushPose();
-        EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-        boolean previousShadow = dispatcher.shouldRenderShadow;
-        try {
-            poseStack.translate(x, y, 100);
-            float scale = calculateEntityScale(entity, size);
-            poseStack.scale(scale, -scale, scale);
-            poseStack.mulPose(Axis.YP.rotationDegrees(rotation));
-
-            dispatcher.setRenderShadow(false);
-            Lighting.setupForFlatItems();
-
-            MultiBufferSource.BufferSource bufferSource = graphics.bufferSource();
-            dispatcher.render(entity, 0, 0, 0, 0, 1.0f, poseStack, bufferSource, 15728880);
-            bufferSource.endBatch();
-        } finally {
-            dispatcher.setRenderShadow(previousShadow);
-            Lighting.setupFor3DItems();
-            poseStack.popPose();
-        }
-    }
-
     private static float calculateEntityScale(Entity entity, int size) {
         float width = Math.max(entity.getBbWidth(), 0.1f);
         float height = Math.max(entity.getBbHeight(), 0.1f);
@@ -102,7 +71,7 @@ public final class EntityContent implements BindableContent {
     private EntityLease acquireEntityLease(Level level) {
         TooltipSession session = TooltipSessionContext.current();
         if (session == null) {
-            Entity entity = entityType.create(level);
+            Entity entity = entityType.create(level, EntitySpawnReason.COMMAND);
             return entity != null ? new EntityLease(entity) : null;
         }
 
@@ -114,7 +83,7 @@ public final class EntityContent implements BindableContent {
             cached.close();
         }
 
-        Entity entity = entityType.create(level);
+        Entity entity = entityType.create(level, EntitySpawnReason.COMMAND);
         if (entity == null) return null;
         EntityLease created = new EntityLease(entity);
         session.cache(TooltipInvalidation.ENTITY, this, created);
@@ -180,24 +149,8 @@ public final class EntityContent implements BindableContent {
         try {
             float rotation = settings.autoRotate() ? clock.rotation(context, settings.rotationSpeed()) : 0.0f;
             int preparedSize = ContentBounds.scaledSize(settings.size(), scale);
-            int horizontalInset = RotatingModelBounds.inset(preparedSize);
-            int verticalInset = RotatingModelBounds.entityVerticalInset(preparedSize);
-            renderEntity(
-                context.graphics(),
-                lease.entity(),
-                ContentBounds.coordinate(
-                    x,
-                    horizontalInset,
-                    preparedSize / 2L
-                ),
-                ContentBounds.coordinate(
-                    y,
-                    verticalInset,
-                    preparedSize
-                ),
-                preparedSize,
-                rotation
-            );
+            TooltipModelRenderer.entity(context.graphics(), lease.entity(), x, y, RotatingModelBounds.boxSize(preparedSize),
+                preparedSize, calculateEntityScale(lease.entity(), preparedSize), rotation, alpha);
         } finally {
             if (TooltipSessionContext.current() == null) {
                 lease.close();

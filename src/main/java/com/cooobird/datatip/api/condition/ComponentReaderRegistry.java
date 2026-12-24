@@ -4,7 +4,7 @@ import com.cooobird.datatip.api.util.VariableResolver;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
@@ -115,7 +115,7 @@ public final class ComponentReaderRegistry {
     }
 
     public static String componentName(DataComponentType<?> componentType) {
-        ResourceLocation id = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(componentType);
+        Identifier id = BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(componentType);
         if (id == null) {
             throw new IllegalArgumentException("Data component type is not registered");
         }

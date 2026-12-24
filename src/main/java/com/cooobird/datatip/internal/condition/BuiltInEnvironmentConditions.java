@@ -2,7 +2,7 @@ package com.cooobird.datatip.internal.condition;
 
 import com.cooobird.datatip.api.condition.ConditionChecker;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -39,8 +39,8 @@ final class BuiltInEnvironmentConditions {
 
     private static boolean checkDimension(Object value, Level level) {
         if (value instanceof String dimStr) {
-            ResourceLocation dimId = ResourceLocation.tryParse(dimStr);
-            return level.dimension().location().equals(dimId);
+            Identifier dimId = Identifier.tryParse(dimStr);
+            return level.dimension().identifier().equals(dimId);
         }
         return false;
     }
@@ -48,13 +48,13 @@ final class BuiltInEnvironmentConditions {
     private static boolean checkBiome(Object value, Player player, Level level) {
         Holder<Biome> biome = level.getBiome(player.blockPosition());
         if (value instanceof String biomeStr) {
-            ResourceLocation biomeId = ResourceLocation.tryParse(biomeStr);
+            Identifier biomeId = Identifier.tryParse(biomeStr);
             return biomeId != null && biome.is(biomeId);
         }
         if (value instanceof List<?> list) {
             for (Object item : list) {
                 if (item instanceof String str) {
-                    ResourceLocation id = ResourceLocation.tryParse(str);
+                    Identifier id = Identifier.tryParse(str);
                     if (id != null && biome.is(id)) return true;
                 }
             }
@@ -63,7 +63,7 @@ final class BuiltInEnvironmentConditions {
     }
 
     private static boolean checkTime(Object value, Level level) {
-        long time = level.getDayTime() % 24000;
+        long time = level.getOverworldClockTime() % 24000;
         if (value instanceof Number num) return time >= num.longValue();
         if (value instanceof String str) {
             return switch (str.toLowerCase(Locale.ROOT)) {

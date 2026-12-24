@@ -273,6 +273,6 @@ public final class GridLayout {
         int height = Math.clamp(rect.height(), 1, Integer.MAX_VALUE);
         return RenderCommand.positioned(RenderPhase.VISUAL_2D, Long.MIN_VALUE, 0, rect, null,
             new Visual2DCommandPayload("grid-cell", (context, x, y, alpha) ->
-                context.graphics().renderOutline(x, y, width, height, TipRenderContext.applyAlpha(color, alpha))));
+                context.graphics().outline(x, y, width, height, TipRenderContext.applyAlpha(color, alpha))));
     }
 }

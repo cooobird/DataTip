@@ -9,7 +9,11 @@ import com.cooobird.datatip.api.node.BindingValues;
 import com.cooobird.datatip.api.render.RenderPhase;
 import com.cooobird.datatip.internal.layout.ContentBounds;
 import com.cooobird.datatip.internal.layout.PreparedVisualLayout;
+import com.cooobird.datatip.internal.render.TooltipModelRenderer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Items;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Set;
@@ -20,19 +24,36 @@ import java.util.Set;
 /// @author cooobird
 /// @since 1.2.0
 public record ItemContent(
-    ItemStack stack,
-    int size,                    // 渲染尺寸
-    boolean showCount,           // 显示数量
+    @Nullable ItemStackTemplate template,
+    int count,
+    int size,
+    boolean showCount,
     boolean showDurability
 ) implements BindableContent {
     public ItemContent {
-        stack = stack.copy();
+        if (template != null && template.count() != 1) template = template.withCount(1);
         size = ContentBounds.dimension(size);
     }
 
-    @Override
+    public ItemContent(ItemStack stack, int size, boolean showCount, boolean showDurability) {
+        this(stack.isEmpty() ? null : ItemStackTemplate.fromNonEmptyStack(stack),
+            stack.getCount(), size, showCount, showDurability);
+    }
+
+    public ItemContent(Item item, int count, int size, boolean showCount, boolean showDurability) {
+        this(item == Items.AIR ? null : new ItemStackTemplate(item), count, size, showCount, showDurability);
+    }
+
+    public Item item() {
+        return template == null ? Items.AIR : template.item().value();
+    }
+
+    // 仅在布局准备时创建。模型使用合法堆叠数，角标保留配置的展示数量。
     public ItemStack stack() {
-        return stack.copy();
+        if (template == null || count <= 0) return ItemStack.EMPTY;
+        ItemStack stack = template.create();
+        if (!stack.isEmpty() && count > 1) stack.setCount(Math.min(count, stack.getMaxStackSize()));
+        return stack;
     }
 
     public static ItemContent of(ItemStack stack) {
@@ -52,15 +73,15 @@ public record ItemContent(
 
     @Override
     public TipContent bind(BindingValues values) {
-        return new ItemContent(stack, values.pixels("size", size, 1),
+        return new ItemContent(template, count, values.pixels("size", size, 1),
             values.flag("showCount", showCount), values.flag("showDurability", showDurability));
     }
 
     @Override
     public PreparedLayout prepare(TipPrepareContext context) {
-        ItemStack frozenStack = stack.copy();
-        String frozenCount = showCount && frozenStack.getCount() != 1
-            ? String.valueOf(frozenStack.getCount())
+        ItemStack frozenStack = stack();
+        String frozenCount = showCount && count > 1
+            ? String.valueOf(count)
             : null;
         int frozenCountX = frozenCount != null
             ? 17 - context.requireLayoutContext().font().width(frozenCount)
@@ -82,7 +103,9 @@ public record ItemContent(
             (renderContext, x, y, scale, alpha) -> {
                 if (frozenStack.isEmpty()) return;
                 int drawSize = ContentBounds.scaledSize(size, scale);
-                if (drawSize == 16) {
+                if (alpha < 1) {
+                    TooltipModelRenderer.item(renderContext.graphics(), frozenStack, x, y, drawSize, drawSize, 0, false, alpha);
+                } else if (drawSize == 16) {
                     renderContext.renderItem(frozenStack, x, y);
                 } else {
                     renderContext.renderItemScaled(frozenStack, x, y, drawSize);
@@ -96,7 +119,7 @@ public record ItemContent(
                     frozenCountX,
                     frozenBarVisible,
                     frozenBarWidth,
-                    frozenBarColor
+                    frozenBarColor, Math.round(alpha * 255) << 24
                 );
             }
         );
@@ -111,23 +134,23 @@ public record ItemContent(
         int countX,
         boolean barVisible,
         int barWidth,
-        int barColor
+        int barColor, int opacity
     ) {
         if (count == null && !barVisible) return;
         float scale = drawSize / 16.0f;
-        context.pose().pushPose();
+        context.pose().pushMatrix();
         try {
-            context.pose().translate(x, y, 200);
-            context.pose().scale(scale, scale, 1.0f);
+            context.pose().translate(x, y);
+            context.pose().scale(scale, scale);
             if (barVisible) {
-                context.fill(2, 13, 15, 15, 0xFF000000);
-                context.fill(2, 13, 2 + barWidth, 14, 0xFF000000 | barColor);
+                context.fill(2, 13, 15, 15, opacity);
+                context.fill(2, 13, 2 + barWidth, 14, opacity | (barColor & 0xFFFFFF));
             }
             if (count != null) {
-                context.graphics().drawString(context.font(), count, countX, 9, 0xFFFFFFFF, true);
+                context.graphics().text(context.font(), count, countX, 9, opacity | 0xFFFFFF, true);
             }
         } finally {
-            context.pose().popPose();
+            context.pose().popMatrix();
         }
     }
 }

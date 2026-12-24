@@ -165,12 +165,12 @@ public final class VariableRegistry {
             ? "0" : Long.toString(HOVER_CLOCK.elapsed(Minecraft.getInstance().gui.getGuiTicks())));
         register("game_time", VariableDependency.TICK, stack -> {
             var level = Minecraft.getInstance().level;
-            return level != null ? String.valueOf(level.getDayTime()) : "0";
+            return level != null ? String.valueOf(level.getOverworldClockTime()) : "0";
         });
         register("is_day", VariableDependency.TICK, stack -> {
             var level = Minecraft.getInstance().level;
             if (level == null) return "false";
-            long time = level.getDayTime() % 24000;
+            long time = level.getOverworldClockTime() % 24000;
             return String.valueOf(time >= 0 && time < 12000);
         });
         register("is_raining", VariableDependency.WORLD, stack -> {

@@ -7,7 +7,6 @@ import com.cooobird.datatip.api.node.BindableContent;
 import com.cooobird.datatip.api.node.TipModifiers;
 import com.cooobird.datatip.api.node.TipNode;
 import com.cooobird.datatip.api.theme.PanelStyle;
-import com.cooobird.datatip.internal.legacy.LabelFormat;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -33,7 +32,7 @@ public final class TipTreeParser {
                 JsonElement element = frame.children.next();
                 ParseContext path = frame.scope.at(frame.label != null ? "label" : frame.childKey + "[" + frame.index++ + "]");
                 if (!element.isJsonObject()) {
-                    path.addWarning("Expected a component object");
+                    path.addFailure("Expected a component object");
                     continue;
                 }
                 JsonObject child = element.getAsJsonObject();
@@ -53,19 +52,19 @@ public final class TipTreeParser {
     @Nullable
     private static ContentParser resolveParser(JsonObject json, ParseContext context) {
         if (!json.has("type")) {
-            context.addWarning("JSON object missing 'type' field");
+            context.addFailure("JSON object missing 'type' field");
             return null;
         }
 
         JsonElement element = json.get("type");
         if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isString() || element.getAsString().isBlank()) {
-            context.addWarning("Expected a nonempty string for 'type'");
+            context.addFailure("Expected a nonempty string for 'type'");
             return null;
         }
         String type = element.getAsString();
         ContentParser parser = TipContentRegistry.getParser(type);
         if (parser == null) {
-            context.addWarning("Unknown content type: '" + type + "'");
+            context.addFailure("Unknown content type: '" + type + "'");
             return null;
         }
 
@@ -82,7 +81,7 @@ public final class TipTreeParser {
             Map<String, String> bindings = context.bindings(json);
             LabelDefinition label = frame.label;
             if (label != null && label.child() != null && frame.parsed.isEmpty()) label = null;
-            if (LabelFormat.supports(json) && !bindings.isEmpty()) {
+            if (LabelDefinition.supports(json) && !bindings.isEmpty()) {
                 boolean removeColor = bindings.containsKey("labelColor") && (label == null || label.child() != null);
                 boolean removeVisibility = bindings.containsKey("showLabel") && label == null;
                 if (removeColor || removeVisibility) {
@@ -106,7 +105,7 @@ public final class TipTreeParser {
                 ? container.assemble(json, context, frame.parsed)
                 : parser.parse(json, context);
             if (content == null) {
-                context.addWarning("Parser returned null for type: '" + type + "'");
+                context.addFailure("Parser returned null for type: '" + type + "'");
                 return null;
             }
 
@@ -126,7 +125,7 @@ public final class TipTreeParser {
             }
             return bindings.isEmpty() ? TipNode.wrap(content, modifiers) : new TipNode(content, modifiers, bindings);
         } catch (Exception e) {
-            context.addWarning("Failed to parse type '" + type + "': " + e.getMessage());
+            context.addFailure("Failed to parse type '" + type + "': " + e.getMessage());
             return null;
         }
     }
@@ -145,7 +144,7 @@ public final class TipTreeParser {
 
         private ParseFrame(ParseContext scope, JsonObject source, ContentParser parser, Set<String> inheritedLabels) {
             this.scope = scope;
-            this.source = LabelFormat.normalize(scope.applyStyle(source));
+            this.source = scope.applyStyle(source);
             this.parser = parser;
             if (parser instanceof ContainerParser<?> container) {
                 parsed = new ArrayList<>();

@@ -119,7 +119,7 @@ public class TipRenderEventHandler {
                 ? -2L
                 : 0L;
             for (var component : event.getComponents()) {
-                tooltipHeight += component.getHeight();
+                tooltipHeight += component.getHeight(event.getFont());
             }
             event.setY(
                 TooltipViewportBudget.adjustAnchorYForVisibleBackground(

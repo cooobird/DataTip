@@ -3,7 +3,7 @@ package com.cooobird.datatip.datagen;
 import com.cooobird.datatip.api.content.BaseTextContent;
 import com.cooobird.datatip.api.content.TextAppearance;
 import com.cooobird.datatip.api.util.ColorParser;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Locale;
 
@@ -12,7 +12,7 @@ public abstract sealed class TextStyleOptions<T extends TextStyleOptions<T>> per
     private Integer color;
     private String colorExpression;
     private boolean colorExpressionSet;
-    private ResourceLocation font;
+    private Identifier font;
     private boolean fontSet;
     private Boolean shadow, bold, italic, underlined, strikethrough, shift;
     private BaseTextContent.TextAlign align;
@@ -42,14 +42,14 @@ public abstract sealed class TextStyleOptions<T extends TextStyleOptions<T>> per
     }
 
     public T clearFont() {
-        return font((ResourceLocation) null);
+        return font((Identifier) null);
     }
 
     public T font(String value) {
-        return font(value == null ? null : ResourceLocation.parse(value));
+        return font(value == null ? null : Identifier.parse(value));
     }
 
-    public T font(ResourceLocation value) {
+    public T font(Identifier value) {
         font = value;
         fontSet = true;
         return self();

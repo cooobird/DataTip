@@ -1,11 +1,11 @@
 package com.cooobird.datatip.api.content;
 
 import com.cooobird.datatip.api.content.BaseTextContent.TextAlign;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 /// 普通文本和打字机共用的不可变样式。默认颜色、行高按当前配置读取。
-public record TextAppearance(@Nullable ResourceLocation font, int color, @Nullable String colorExpression,
+public record TextAppearance(@Nullable Identifier font, int color, @Nullable String colorExpression,
                              boolean shadow, TextAlign align, int lineHeight, boolean bold, boolean italic,
                              boolean underlined, boolean strikethrough, boolean shift) {
     public TextAppearance {

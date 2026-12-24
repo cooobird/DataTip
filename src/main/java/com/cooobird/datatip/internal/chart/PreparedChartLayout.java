@@ -133,7 +133,7 @@ public final class PreparedChartLayout {
             new OverlayCommandPayload(
                 token,
                 (context, drawX, drawY, alpha) ->
-                    context.graphics().drawString(
+                    context.graphics().text(
                         context.font(),
                         line.text(),
                         drawX,

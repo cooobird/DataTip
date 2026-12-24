@@ -2,6 +2,7 @@ package com.cooobird.datatip.api.component;
 
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,6 +22,8 @@ public final class TooltipViewportBudget {
     private int availableWidth;
     private int availableHeight;
     private boolean scrollHintVisible;
+    private int @Nullable [] allocatedHeights;
+    private @Nullable Font measuredFont;
     private final List<TipContentTooltipComponent> components = new ArrayList<>();
 
     private TooltipViewportBudget(int availableWidth, int availableHeight) {
@@ -73,6 +76,7 @@ public final class TooltipViewportBudget {
         Font font,
         int configuredWidth
     ) {
+        availableWidth = Math.max(1, screenWidth - BACKGROUND_HORIZONTAL_EXPANSION);
         long provisionalWidth = 1L;
         for (ClientTooltipComponent component : finalComponents) {
             provisionalWidth = Math.max(
@@ -113,23 +117,46 @@ public final class TooltipViewportBudget {
                 scrollHintHeight = Math.max(scrollHintHeight, hint.intrinsicHeight(font));
                 continue;
             }
-            fixedHeight += component.getHeight();
+            fixedHeight += component.getHeight(font);
         }
+        // 单组件直接按剩余空间裁剪，多组件只在最终宽度确定后分配一次。
+        int[] heights = components.size() > 1 ? new int[components.size()] : null;
         long naturalHeight = 0;
-        for (TipContentTooltipComponent component : components) {
-            naturalHeight += component.intrinsicHeight(font);
+        for (int i = 0; i < components.size(); i++) {
+            int height = components.get(i).intrinsicHeight(font);
+            naturalHeight += height;
+            if (heights != null) heights[i] = height;
         }
         HeightAllocation allocation = allocateHeight(screenHeight, fixedHeight, naturalHeight, scrollHintHeight);
         scrollHintVisible = allocation.scrollHintVisible();
         availableHeight = allocation.availableHeight();
+        allocatedHeights = heights != null && naturalHeight > availableHeight
+            ? distribute(availableHeight, heights) : heights;
+        measuredFont = font;
+    }
+
+    private int[] measureHeights(Font font) {
+        int[] heights = new int[components.size()];
+        for (int i = 0; i < heights.length; i++) heights[i] = components.get(i).intrinsicHeight(font);
+        return heights;
     }
 
     boolean scrollHintVisible() {
-        return scrollHintVisible && components.stream().anyMatch(component -> !component.isExpired());
+        if (!scrollHintVisible) return false;
+        for (var component : components) {
+            if (!component.isExpired()) return true;
+        }
+        return false;
     }
 
-    void register(TipContentTooltipComponent component) {
+    int register(TipContentTooltipComponent component) {
         components.add(component);
+        invalidateHeights();
+        return components.size() - 1;
+    }
+
+    void invalidateHeights() {
+        allocatedHeights = null;
     }
 
     int availableHeight() {
@@ -140,18 +167,13 @@ public final class TooltipViewportBudget {
         return availableWidth;
     }
 
-    int heightFor(TipContentTooltipComponent component, Font font) {
-        int index = components.indexOf(component);
-        if (index < 0) {
-            throw new IllegalStateException("Tooltip component is not registered with its viewport budget");
+    int heightFor(int index, Font font, int naturalHeight) {
+        if (components.size() == 1) return Math.min(availableHeight, naturalHeight);
+        if (allocatedHeights == null || measuredFont != font) {
+            allocatedHeights = distribute(availableHeight, measureHeights(font));
+            measuredFont = font;
         }
-        if (components.size() == 1) return Math.min(availableHeight, component.intrinsicHeight(font));
-        int[] naturalHeights = new int[components.size()];
-        for (int current = 0; current < components.size(); current++) {
-            naturalHeights[current] = components.get(current)
-                .intrinsicHeight(font);
-        }
-        return distribute(availableHeight, naturalHeights)[index];
+        return allocatedHeights[index];
     }
 
     static int[] distribute(int availableHeight, int[] naturalHeights) {

@@ -36,9 +36,8 @@ final class TipCommonJsonWriter {
 
     static void writeItem(JsonObject json, ItemContent item) {
         json.addProperty("type", "item");
-        var stack = item.stack();
-        json.addProperty("item", BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
-        if (stack.getCount() != 1) json.addProperty("count", stack.getCount());
+        json.addProperty("item", BuiltInRegistries.ITEM.getKey(item.item()).toString());
+        if (item.count() != 1) json.addProperty("count", item.count());
         if (item.size() != 16) json.addProperty("size", item.size());
         json.addProperty("showCount", item.showCount());
         json.addProperty("showDurability", item.showDurability());

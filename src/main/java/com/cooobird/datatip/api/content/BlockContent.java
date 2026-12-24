@@ -11,14 +11,10 @@ import com.cooobird.datatip.internal.layout.ContentBounds;
 import com.cooobird.datatip.internal.layout.PreparedVisualLayout;
 import com.cooobird.datatip.internal.layout.RotatingModelBounds;
 import com.cooobird.datatip.internal.render.AnimationClock;
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.world.item.ItemDisplayContext;
+import com.cooobird.datatip.internal.render.TooltipModelRenderer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 
 import java.util.Set;
@@ -29,12 +25,10 @@ public final class BlockContent implements BindableContent {
     private final Block block;               // 方块实例
     private final ModelSettings settings;
     private final AnimationClock clock = new AnimationClock();
-    private final ItemStack renderStack;
 
     public BlockContent(Block block, ModelSettings settings) {
         this.block = block;
         this.settings = settings;
-        renderStack = new ItemStack(block);
     }
 
     public Block block() {
@@ -59,34 +53,6 @@ public final class BlockContent implements BindableContent {
     }
 
     // 使用物品渲染方式渲染方块
-    private static void renderBlockAsItem(GuiGraphics graphics, ItemStack stack, int x, int y, int size, float rotation) {
-        // 原版 Tooltip 文字仍可能位于共享缓冲区中，先在默认光照状态下提交。
-        graphics.flush();
-        PoseStack poseStack = graphics.pose();
-        poseStack.pushPose();
-        try {
-            poseStack.translate(x, y, 100);
-            poseStack.scale((float) size, -(float) size, (float) size);
-            poseStack.mulPose(Axis.YP.rotationDegrees(45 + rotation));
-            poseStack.mulPose(Axis.XP.rotationDegrees(-35));
-            Lighting.setupForFlatItems();
-
-            Minecraft mc = Minecraft.getInstance();
-            mc.getItemRenderer().renderStatic(stack,
-                ItemDisplayContext.GUI,
-                15728880,
-                OverlayTexture.NO_OVERLAY,
-                poseStack,
-                graphics.bufferSource(),
-                mc.level,
-                0);
-            graphics.bufferSource().endBatch();
-        } finally {
-            Lighting.setupFor3DItems();
-            poseStack.popPose();
-        }
-    }
-
     private static final Set<String> BINDINGS = Set.of("size", "rotationSpeed", "autoRotate");
 
     @Override
@@ -106,29 +72,23 @@ public final class BlockContent implements BindableContent {
     }
 
     private PreparedLayout prepare(TipPrepareContext context, ModelSettings settings) {
+        var item = block.asItem();
+        ItemStack renderStack = item == Items.AIR ? ItemStack.EMPTY : new ItemStackTemplate(item).create();
         return PreparedVisualLayout.prepare(
             context,
             RotatingModelBounds.blockBoxSize(settings.size()),
             RotatingModelBounds.blockBoxSize(settings.size()),
             RenderPhase.ISOLATED_MODEL,
             "block",
-            (graphics, x, y, scale, alpha) -> renderPreparedModel(graphics, x, y, scale, alpha, settings)
+            (graphics, x, y, scale, alpha) -> renderPreparedModel(graphics, x, y, scale, alpha, settings, renderStack)
         );
     }
 
-    private void renderPreparedModel(TipRenderContext context, int x, int y, double scale, float alpha, ModelSettings settings) {
-        if (alpha <= 0) return;
+    private void renderPreparedModel(TipRenderContext context, int x, int y, double scale, float alpha, ModelSettings settings, ItemStack renderStack) {
+        if (alpha <= 0 || renderStack.isEmpty()) return;
         int preparedSize = ContentBounds.scaledSize(settings.size(), scale);
-        int renderX = ContentBounds.coordinate(x, RotatingModelBounds.blockInset(preparedSize));
-        int renderY = ContentBounds.coordinate(y, RotatingModelBounds.blockInset(preparedSize));
-        float smoothRotation = settings.autoRotate() ? clock.rotation(context, settings.rotationSpeed()) : 0.0f;
-        renderBlockAsItem(
-            context.graphics(),
-            renderStack,
-            ContentBounds.coordinate(renderX, preparedSize / 2L),
-            ContentBounds.coordinate(renderY, preparedSize / 2L),
-            preparedSize,
-            smoothRotation
-        );
+        float rotation = settings.autoRotate() ? clock.rotation(context, settings.rotationSpeed()) : 0.0f;
+        TooltipModelRenderer.item(context.graphics(), renderStack, x, y, RotatingModelBounds.blockBoxSize(preparedSize),
+            preparedSize, rotation, true, alpha);
     }
 }

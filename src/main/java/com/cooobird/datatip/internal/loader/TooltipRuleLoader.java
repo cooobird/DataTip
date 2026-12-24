@@ -3,17 +3,18 @@ package com.cooobird.datatip.internal.loader;
 import com.cooobird.datatip.api.condition.ConditionChecker;
 import com.cooobird.datatip.api.theme.TooltipStyle;
 import com.cooobird.datatip.internal.condition.ConditionJsonCodec;
-import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.logging.LogUtils;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.FileToIdConverter;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -25,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiPredicate;
 
 /// 规则先按优先级降序排列，同优先级保留资源 ID 和文件内声明顺序。
-public final class TooltipRuleLoader extends SimpleJsonResourceReloadListener {
+public final class TooltipRuleLoader extends SimpleJsonResourceReloadListener<JsonElement> {
     private static final Logger LOGGER = LogUtils.getLogger();
     private final TipThemeLoader themes;
     private List<Rule> inline = List.of();
@@ -33,12 +34,12 @@ public final class TooltipRuleLoader extends SimpleJsonResourceReloadListener {
     private volatile Map<Item, Candidates> cache = new ConcurrentHashMap<>();
 
     TooltipRuleLoader(TipThemeLoader themes) {
-        super(new Gson(), "datatip_theme_rules");
+        super(ExtraCodecs.JSON, FileToIdConverter.json("datatip_theme_rules"));
         this.themes = themes;
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
+    protected void apply(Map<Identifier, JsonElement> files, ResourceManager manager, ProfilerFiller profiler) {
         List<Rule> loaded = new ArrayList<>();
         new TreeMap<>(files).forEach((id, file) -> {
             if (!file.isJsonObject() || !(file.getAsJsonObject().get("rules") instanceof JsonArray array)) {
@@ -56,7 +57,7 @@ public final class TooltipRuleLoader extends SimpleJsonResourceReloadListener {
                         keys.add(selector(value));
                     }
                     if (keys.isEmpty()) throw new IllegalArgumentException("Missing item selectors");
-                    ResourceLocation theme = ResourceLocation.parse(rule.get("theme").getAsString());
+                    Identifier theme = Identifier.parse(rule.get("theme").getAsString());
                     TooltipPalette style = themes.tooltip(theme);
                     if (style == null) throw new IllegalArgumentException("No tooltip style in " + theme);
                     int priority = rule.has("priority") ? rule.get("priority").getAsInt() : 0;
@@ -127,13 +128,13 @@ public final class TooltipRuleLoader extends SimpleJsonResourceReloadListener {
 
     static BiPredicate<ItemStack, String> selector(String key) {
         if (key.startsWith("#")) {
-            var tag = TagKey.create(Registries.ITEM, ResourceLocation.parse(key.substring(1)));
+            var tag = TagKey.create(Registries.ITEM, Identifier.parse(key.substring(1)));
             return (stack, id) -> stack.is(tag);
         }
         if (key.contains("*") || key.contains("?")) {
             return (stack, id) -> TipContentIndex.matchesWildcard(key, id);
         }
-        String normalized = ResourceLocation.parse(key).toString();
+        String normalized = Identifier.parse(key).toString();
         return (stack, id) -> normalized.equals(id);
     }
 

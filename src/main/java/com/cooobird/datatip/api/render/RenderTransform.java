@@ -1,7 +1,7 @@
 package com.cooobird.datatip.api.render;
 
 import com.cooobird.datatip.api.layout.TipRect;
-import org.joml.Matrix4f;
+import org.joml.Matrix3x2f;
 
 /// Tooltip 命令树使用的二维仿射变换。
 ///
@@ -82,13 +82,8 @@ public record RenderTransform(double m00, double m01, double m02, double m10, do
         return new TipRect(left, top, distance(right, left), distance(bottom, top));
     }
 
-    public Matrix4f matrix() {
-        return new Matrix4f(
-            (float) m00, (float) m10, 0.0f, 0.0f,
-            (float) m01, (float) m11, 0.0f, 0.0f,
-            0.0f, 0.0f, 1.0f, 0.0f,
-            (float) m02, (float) m12, 0.0f, 1.0f
-        );
+    public Matrix3x2f matrix() {
+        return new Matrix3x2f((float) m00, (float) m10, (float) m01, (float) m11, (float) m02, (float) m12);
     }
 
     public boolean isIdentity() {

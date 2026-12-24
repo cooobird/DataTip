@@ -3,8 +3,7 @@ package com.cooobird.datatip.internal.datagen.factory;
 import com.cooobird.datatip.api.content.*;
 import com.cooobird.datatip.api.util.ColorParser;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 import java.util.Locale;
@@ -35,7 +34,7 @@ public final class TipCommonContentFactory {
     }
 
     public static ItemContent item(String itemId) {
-        return ItemContent.of(new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse(itemId))));
+        return new ItemContent(BuiltInRegistries.ITEM.getValue(Identifier.parse(itemId)), 1, 16, true, true);
     }
 
     public static ProgressContent progress(float progress, int width) {
@@ -52,7 +51,7 @@ public final class TipCommonContentFactory {
 
     public static TypewriterContent typewriter(int color, String font, String... lines) {
         return new TypewriterContent(List.of(lines), null, null, 2, 1, false,
-            new TextAppearance(ResourceLocation.tryParse(font), color, null, true, BaseTextContent.TextAlign.LEFT,
+            new TextAppearance(Identifier.tryParse(font), color, null, true, BaseTextContent.TextAlign.LEFT,
                 TextContentDefaults.lineHeight(), false, false, false, false, false));
     }
 

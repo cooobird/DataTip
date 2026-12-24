@@ -3,7 +3,7 @@ package com.cooobird.datatip.internal.condition;
 import com.cooobird.datatip.api.condition.ConditionChecker;
 import com.cooobird.datatip.api.condition.ItemComponentMatcher;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -77,7 +77,7 @@ final class BuiltInItemConditions {
     private static boolean checkItemTag(Object value, ItemStack stack) {
         if (!(value instanceof String tagStr)) return false;
 
-        ResourceLocation tagId = ResourceLocation.tryParse(tagStr);
+        Identifier tagId = Identifier.tryParse(tagStr);
         if (tagId == null) return false;
 
         TagKey<Item> tagKey = TagKey.create(Registries.ITEM, tagId);

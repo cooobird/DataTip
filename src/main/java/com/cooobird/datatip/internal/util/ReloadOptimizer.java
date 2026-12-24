@@ -1,7 +1,7 @@
 package com.cooobird.datatip.internal.util;
 
 import com.google.gson.JsonElement;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -14,37 +14,38 @@ import java.util.*;
 public final class ReloadOptimizer {
     private static final char[] HEX = "0123456789abcdef".toCharArray();
 
-    private final Map<ResourceLocation, String> fileDigests = new HashMap<>();
+    private final Map<Identifier, String> fileDigests = new HashMap<>();
+    private Set<Identifier> incomplete = Set.of();
     private boolean initialized;
     private String environmentSignature = "";
 
-    public ReloadPlan createPlan(Map<ResourceLocation, JsonElement> elements) {
+    public ReloadPlan createPlan(Map<Identifier, JsonElement> elements) {
         return createPlan(elements, "");
     }
 
-    public ReloadPlan createPlan(Map<ResourceLocation, JsonElement> elements, String newEnvironmentSignature) {
+    public ReloadPlan createPlan(Map<Identifier, JsonElement> elements, String newEnvironmentSignature) {
         List<ChangedFile> changedFiles = new ArrayList<>();
-        Set<ResourceLocation> currentFiles = elements.keySet();
+        Set<Identifier> currentFiles = elements.keySet();
         int unchangedFiles = 0;
         String normalizedEnvironment = newEnvironmentSignature != null ? newEnvironmentSignature : "";
         boolean environmentChanged = initialized && !environmentSignature.equals(normalizedEnvironment);
 
         for (var entry : elements.entrySet()) {
-            ResourceLocation location = entry.getKey();
+            Identifier location = entry.getKey();
             String newDigest = contentDigest(entry.getValue());
             String oldDigest = fileDigests.get(location);
 
             if (oldDigest == null) {
                 changedFiles.add(new ChangedFile(location, ChangeType.ADDED, newDigest));
-            } else if (environmentChanged || !oldDigest.equals(newDigest)) {
+            } else if (environmentChanged || incomplete.contains(location) || !oldDigest.equals(newDigest)) {
                 changedFiles.add(new ChangedFile(location, ChangeType.UPDATED, newDigest));
             } else {
                 unchangedFiles++;
             }
         }
 
-        Set<ResourceLocation> deletedFiles = new HashSet<>();
-        for (ResourceLocation oldFile : fileDigests.keySet()) {
+        Set<Identifier> deletedFiles = new HashSet<>();
+        for (Identifier oldFile : fileDigests.keySet()) {
             if (!currentFiles.contains(oldFile)) {
                 deletedFiles.add(oldFile);
             }
@@ -54,12 +55,13 @@ public final class ReloadOptimizer {
             changedFiles, deletedFiles, unchangedFiles, elements.size());
     }
 
-    public void commit(ReloadPlan plan) {
+    public void commit(ReloadPlan plan, Set<Identifier> incomplete) {
+        this.incomplete = Set.copyOf(incomplete);
         for (ChangedFile changedFile : plan.changedFiles()) {
             fileDigests.put(changedFile.location(), changedFile.digest());
         }
 
-        for (ResourceLocation deletedFile : plan.deletedFiles()) {
+        for (Identifier deletedFile : plan.deletedFiles()) {
             fileDigests.remove(deletedFile);
         }
 
@@ -88,7 +90,7 @@ public final class ReloadOptimizer {
         UPDATED
     }
 
-    public record ChangedFile(ResourceLocation location, ChangeType type, String digest) {
+    public record ChangedFile(Identifier location, ChangeType type, String digest) {
     }
 
     public record ReloadPlan(
@@ -96,7 +98,7 @@ public final class ReloadOptimizer {
         boolean environmentChanged,
         String environmentSignature,
         List<ChangedFile> changedFiles,
-        Set<ResourceLocation> deletedFiles,
+        Set<Identifier> deletedFiles,
         int unchangedFiles,
         int totalFiles
     ) {
@@ -105,7 +107,7 @@ public final class ReloadOptimizer {
             boolean environmentChanged,
             String environmentSignature,
             List<ChangedFile> changedFiles,
-            Set<ResourceLocation> deletedFiles,
+            Set<Identifier> deletedFiles,
             int unchangedFiles,
             int totalFiles
         ) {

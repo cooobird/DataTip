@@ -167,7 +167,7 @@ public final class PreparedTextLayout {
             int drawColor = TipRenderContext.applyAlpha(colorProvider.color(context), alpha);
             for (int index = first; index < last; index++) {
                 PreparedLine line = lines.get(index);
-                context.graphics().drawString(
+                context.graphics().text(
                     font,
                     line.text(),
                     coordinate((long) x + line.x()),

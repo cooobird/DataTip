@@ -18,6 +18,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.event.DefaultDataComponentsBoundEvent;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
@@ -36,6 +37,7 @@ public final class TooltipSessionRuntime {
     private static final AtomicLong LANGUAGE_REVISION = new AtomicLong();
     private static final AtomicLong FONT_REVISION = new AtomicLong();
     private static volatile TooltipHit activeHit;
+    private static TooltipHit frameHit;
     private static final SequencedSet<TooltipScrollState> ACTIVE_SCROLL_STATES = new LinkedHashSet<>();
 
     private TooltipSessionRuntime() {
@@ -50,18 +52,17 @@ public final class TooltipSessionRuntime {
             hoverTarget = container.hoveredSlot;
         }
         HoverIdentity identity = new HoverIdentity(screenOwner, hoverTarget);
-        TooltipHit hit = SESSIONS.acquireHit(
+        return SESSIONS.acquireHit(
             identity,
             effectiveStack,
             fingerprint -> dependencies(minecraft, fingerprint, shiftDown)
         );
-        return hit;
     }
 
     public static void activate(TooltipHit hit) {
         if (hit != null && !hit.session().isClosed()) {
-            if (activeHit != null && activeHit.session() != hit.session()) ACTIVE_SCROLL_STATES.clear();
-            activeHit = hit;
+            if (frameHit == null || frameHit.session() != hit.session()) ACTIVE_SCROLL_STATES.clear();
+            frameHit = hit;
         }
     }
 
@@ -73,7 +74,7 @@ public final class TooltipSessionRuntime {
     ) {
         TooltipScrollState state = hit.session().scrollState(scrollKey);
         state.update(contentHeight, viewportHeight);
-        if (state.scrollable() && activeHit != null && activeHit.session() == hit.session()) {
+        if (state.scrollable() && frameHit != null && frameHit.session() == hit.session()) {
             ACTIVE_SCROLL_STATES.add(state);
         }
         return state;
@@ -85,22 +86,13 @@ public final class TooltipSessionRuntime {
         FONT_REVISION.incrementAndGet();
     }
 
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public static void onFramePre(RenderFrameEvent.Pre event) {
-        activeHit = null;
-        ACTIVE_SCROLL_STATES.clear();
-        SESSIONS.beginFrame();
-    }
-
+    // 26.1.2 在 RenderFrameEvent.Pre 之前提取 GUI，帧末才结算本帧并准备下一帧。
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onFramePost(RenderFrameEvent.Post event) {
         SESSIONS.endFrame();
-        TooltipHit hit = activeHit;
-        if (hit != null
-            && (hit.session().isClosed()
-            || SESSIONS.active() != hit.session())) {
-            activeHit = null;
-        }
+        activeHit = frameHit != null && frameHit.session() == SESSIONS.active() ? frameHit : null;
+        if (activeHit == null) ACTIVE_SCROLL_STATES.clear();
+        frameHit = null;
     }
 
     @SubscribeEvent
@@ -118,29 +110,37 @@ public final class TooltipSessionRuntime {
         }
     }
 
+    // 本地服务器与客户端共享注册表。只发布版本变化，在下一次获取会话时清理旧快照。
+    @SubscribeEvent
+    public static void onComponentsBound(DefaultDataComponentsBoundEvent event) {
+        if (event.shouldUpdateStaticData()) RESOURCE_REVISION.incrementAndGet();
+    }
+
     @SubscribeEvent
     public static void onTagsUpdated(TagsUpdatedEvent event) {
         TAG_REVISION.incrementAndGet();
     }
 
+    private static void clearHover() {
+        activeHit = null;
+        frameHit = null;
+        ACTIVE_SCROLL_STATES.clear();
+        SESSIONS.endHover();
+    }
+
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
-        activeHit = null;
-        SESSIONS.onWorldChanged();
+        clearHover();
     }
 
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event) {
-        if (event.getLevel() instanceof ClientLevel) {
-            activeHit = null;
-            SESSIONS.onWorldChanged();
-        }
+        if (event.getLevel() instanceof ClientLevel) clearHover();
     }
 
     @SubscribeEvent
     public static void onShutdown(GameShuttingDownEvent event) {
-        activeHit = null;
-        SESSIONS.close();
+        clearHover();
     }
 
     private static TooltipDependencies dependencies(

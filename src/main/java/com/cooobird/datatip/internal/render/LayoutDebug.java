@@ -6,8 +6,7 @@ import com.cooobird.datatip.api.render.RenderCommandGroup;
 import com.cooobird.datatip.api.session.TooltipSessionContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -35,6 +34,7 @@ public final class LayoutDebug {
     private static LayoutDebug frame;
     private static int selected;
     private static int count;
+    private static int frameCount;
     private static long lastSession = -1;
 
     private final List<Box> boxes = new ArrayList<>();
@@ -56,6 +56,7 @@ public final class LayoutDebug {
         mode = value;
         selected = 0;
         count = 0;
+        frameCount = 0;
         frame = null;
     }
 
@@ -66,26 +67,27 @@ public final class LayoutDebug {
     }
 
     @SubscribeEvent
-    public static void begin(RenderFrameEvent.Pre event) {
+    public static void end(RenderFrameEvent.Post event) {
         frame = null;
-        count = 0;
+        count = frameCount;
+        frameCount = 0;
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void tooltip(RenderTooltipEvent.Color event) {
+    public static void tooltip(RenderTooltipEvent.Texture event) {
         if (mode != Mode.DETAILS || event.getComponents().isEmpty()) return;
         int width = 0;
         int height = event.getComponents().size() == 1 ? -2 : 0;
         for (var component : event.getComponents()) {
             width = Math.max(width, component.getWidth(event.getFont()));
-            height += component.getHeight();
+            height += component.getHeight(event.getFont());
         }
         current().reserve(new TipRect(event.getX() - 5, event.getY() - 5, width + 10, height + 10));
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void scroll(ScreenEvent.MouseScrolled.Pre event) {
-        if (mode != Mode.DETAILS || !Screen.hasAltDown() || count == 0 || event.getScrollDeltaY() == 0) return;
+        if (mode != Mode.DETAILS || !Minecraft.getInstance().hasAltDown() || count == 0 || event.getScrollDeltaY() == 0) return;
         selected = Math.floorMod(selected + (event.getScrollDeltaY() > 0 ? -1 : 1), count);
         event.setCanceled(true);
     }
@@ -100,7 +102,7 @@ public final class LayoutDebug {
         finish(event.getGuiGraphics());
     }
 
-    private static void finish(GuiGraphics graphics) {
+    private static void finish(GuiGraphicsExtractor graphics) {
         if (frame == null || frame.viewports.isEmpty()) return;
         frame.draw(graphics);
         frame = null;
@@ -134,36 +136,29 @@ public final class LayoutDebug {
         boxes.add(new Box(bounds, visible, visible.equals(bounds) ? DRAW : CLIPPED, label));
     }
 
-    private void draw(GuiGraphics graphics) {
-        graphics.flush();
-        graphics.pose().pushPose();
-        try {
-            graphics.pose().translate(0, 0, 800);
-            if (mode == Mode.BOUNDS || boxes.isEmpty()) {
-                var outlines = new LinkedHashMap<TipRect, Integer>();
-                for (var box : boxes) outlines.put(box.visible(), box.color());
-                for (var viewport : viewports) outlines.put(viewport, VIEWPORT);
-                outlines.forEach((rect, color) -> outline(graphics, rect, color));
-                return;
-            }
-            count = boxes.size();
-            selected = Math.min(selected, count - 1);
-            Box box = boxes.get(selected);
-            // 详情高亮放在边界外，避免盖住紧贴边缘的字形。
-            var rect = box.visible();
-            outline(graphics, new TipRect(rect.x() - 1, rect.y() - 1, rect.width() + 2, rect.height() + 2), box.color());
-            drawPanel(graphics, Minecraft.getInstance().font, box);
-        } finally {
-            graphics.flush();
-            graphics.pose().popPose();
+    private void draw(GuiGraphicsExtractor graphics) {
+        graphics.nextStratum();
+        if (mode == Mode.BOUNDS || boxes.isEmpty()) {
+            var outlines = new LinkedHashMap<TipRect, Integer>();
+            for (var box : boxes) outlines.put(box.visible(), box.color());
+            for (var viewport : viewports) outlines.put(viewport, VIEWPORT);
+            outlines.forEach((rect, color) -> outline(graphics, rect, color));
+            return;
         }
+        frameCount = boxes.size();
+        selected = Math.min(selected, frameCount - 1);
+        Box box = boxes.get(selected);
+        // 详情高亮放在边界外，避免盖住紧贴边缘的字形。
+        var rect = box.visible();
+        outline(graphics, new TipRect(rect.x() - 1, rect.y() - 1, rect.width() + 2, rect.height() + 2), box.color());
+        drawPanel(graphics, Minecraft.getInstance().font, box);
     }
 
-    private static void outline(GuiGraphics graphics, TipRect rect, int color) {
-        graphics.renderOutline((int) rect.x(), (int) rect.y(), (int) rect.width(), (int) rect.height(), color);
+    private static void outline(GuiGraphicsExtractor graphics, TipRect rect, int color) {
+        graphics.outline((int) rect.x(), (int) rect.y(), (int) rect.width(), (int) rect.height(), color);
     }
 
-    private void drawPanel(GuiGraphics graphics, Font font, Box box) {
+    private void drawPanel(GuiGraphicsExtractor graphics, Font font, Box box) {
         int screenWidth = graphics.guiWidth();
         int screenHeight = graphics.guiHeight();
         int left = (int) tooltip.x() - 8;
@@ -186,7 +181,7 @@ public final class LayoutDebug {
             : (below >= above ? (int) tooltip.bottom() + 4 : (int) tooltip.y() - height - 4);
         var bounds = box.bounds();
         var origin = viewports.getFirst();
-        String index = (selected + 1) + "/" + count;
+        String index = (selected + 1) + "/" + frameCount;
         String size = bounds.width() + " × " + bounds.height() + " px";
         String position = "X " + (bounds.x() - origin.x()) + "   Y " + (bounds.y() - origin.y());
         String hint = Component.translatable("command.datatip.debug_layout.scroll").getString();
@@ -198,7 +193,7 @@ public final class LayoutDebug {
         for (int i = 0; i < rows; i++) {
             String value = font.plainSubstrByWidth(lines[i], width - 10);
             int color = i == 1 ? box.color() : i == 0 || i == 4 ? 0xFF9BB1C9 : 0xFFF4F7FF;
-            graphics.drawString(font, value, x + 6, y + 5 + i * line, color, false);
+            graphics.text(font, value, x + 6, y + 5 + i * line, color, false);
         }
     }
 }

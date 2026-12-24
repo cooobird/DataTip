@@ -5,7 +5,7 @@ import com.cooobird.datatip.api.content.EntityContent;
 import com.cooobird.datatip.api.content.ModelSettings;
 import com.google.gson.JsonObject;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /// 视觉内容 JSON 写出器。
 final class TipVisualJsonWriter {
@@ -32,7 +32,7 @@ final class TipVisualJsonWriter {
 
     static void writeAtlas(
         JsonObject json,
-        ResourceLocation texturePath,
+        Identifier texturePath,
         int width,
         int height
     ) {
@@ -48,7 +48,7 @@ final class TipVisualJsonWriter {
 
     static void writeImage(
         JsonObject json,
-        ResourceLocation texture,
+        Identifier texture,
         int width,
         int height,
         int u,

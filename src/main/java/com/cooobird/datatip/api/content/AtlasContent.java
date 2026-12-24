@@ -8,13 +8,13 @@ import com.cooobird.datatip.api.node.BindingValues;
 import com.cooobird.datatip.api.render.RenderPhase;
 import com.cooobird.datatip.internal.layout.ContentBounds;
 import com.cooobird.datatip.internal.layout.PreparedVisualLayout;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Set;
 
 /// 整张纹理。
 public record AtlasContent(
-    ResourceLocation texturePath,
+    Identifier texturePath,
     int width,
     int height
 ) implements BindableContent {
@@ -23,15 +23,15 @@ public record AtlasContent(
         height = ContentBounds.dimension(height);
     }
 
-    public static AtlasContent of(ResourceLocation texturePath, int width, int height) {
+    public static AtlasContent of(Identifier texturePath, int width, int height) {
         return new AtlasContent(texturePath, width, height);
     }
 
-    public static AtlasContent fromBlock(ResourceLocation id, int size) {
+    public static AtlasContent fromBlock(Identifier id, int size) {
         return of(id.withPath("textures/block/" + id.getPath() + ".png"), size, size);
     }
 
-    public static AtlasContent fromItem(ResourceLocation id, int size) {
+    public static AtlasContent fromItem(Identifier id, int size) {
         return of(id.withPath("textures/item/" + id.getPath() + ".png"), size, size);
     }
 
@@ -59,7 +59,7 @@ public record AtlasContent(
             context, drawWidth, drawHeight, RenderPhase.VISUAL_2D, "atlas",
             (graphics, x, y, scale, alpha) -> graphics.blit(
                 texturePath, x, y, ContentBounds.scaledSize(drawWidth, scale), ContentBounds.scaledSize(drawHeight, scale),
-                0, 0, width, height, width, height
+                0, 0, width, height, width, height, alpha
             )
         );
     }

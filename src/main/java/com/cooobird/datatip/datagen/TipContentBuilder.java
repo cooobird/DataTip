@@ -11,7 +11,7 @@ import com.cooobird.datatip.internal.datagen.factory.*;
 import com.cooobird.datatip.internal.datagen.json.TipContentJsonSerializer;
 import com.google.gson.JsonObject;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -369,7 +369,7 @@ public final class TipContentBuilder {
         return options.apply(atlas(itemId, size));
     }
 
-    public static AtlasContent atlas(ResourceLocation texture, int width, int height, AtlasOptions options) {
+    public static AtlasContent atlas(Identifier texture, int width, int height, AtlasOptions options) {
         return options.apply(AtlasContent.of(texture, width, height));
     }
 
@@ -385,7 +385,7 @@ public final class TipContentBuilder {
         return options.apply(image(texture, width, height));
     }
 
-    public static ImageContent image(ResourceLocation texture, int width, int height, ImageOptions options) {
+    public static ImageContent image(Identifier texture, int width, int height, ImageOptions options) {
         return options.apply(ImageContent.of(texture, width, height));
     }
 

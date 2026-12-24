@@ -4,6 +4,7 @@ import com.cooobird.datatip.api.util.VariableResolver;
 import com.cooobird.datatip.internal.text.FormattedTextLineBreaks;
 import com.cooobird.datatip.internal.text.LanguageTextSelector;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.item.ItemStack;
@@ -53,7 +54,7 @@ final class TextFormattedTextResolver {
         if (langStyle == null) return FormattedText.EMPTY;
 
         Style style = Style.EMPTY.withColor(langStyle.color());
-        if (content.font() != null) style = style.withFont(content.font());
+        if (content.font() != null) style = style.withFont(new FontDescription.Resource(content.font()));
         if (langStyle.bold()) style = style.withBold(true);
         if (langStyle.italic()) style = style.withItalic(true);
         if (langStyle.underlined()) style = style.withUnderlined(true);

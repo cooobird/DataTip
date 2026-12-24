@@ -15,12 +15,12 @@ public final class ClientKeyState {
         if (mapping.isUnbound()) return false;
 
         InputConstants.Key boundKey = InputConstants.getKey(mapping.saveString());
-        long window = Minecraft.getInstance().getWindow().getWindow();
+        var window = Minecraft.getInstance().getWindow();
         if (boundKey.getType() == InputConstants.Type.KEYSYM) {
             return InputConstants.isKeyDown(window, boundKey.getValue());
         }
         if (boundKey.getType() == InputConstants.Type.MOUSE) {
-            return GLFW.glfwGetMouseButton(window, boundKey.getValue()) == GLFW.GLFW_PRESS;
+            return GLFW.glfwGetMouseButton(window.handle(), boundKey.getValue()) == GLFW.GLFW_PRESS;
         }
         return false;
     }

@@ -8,7 +8,7 @@
     "command.datatip.export_schema.failed": "Failed to export DataTip JSON schema to %s. See the log for details.",
     "tooltip.datatip.hold_shift": "Hold %s to view detailed information",
     "tooltip.datatip.scroll_hint": "Hold %s and use the mouse wheel to view more content",
-    "key.categories.datatip": "DataTip",
+    "key.category.datatip.general": "DataTip",
     "key.datatip.show_tip": "Show Detailed Tooltip",
     "key.datatip.scroll_tooltip": "Scroll Tooltip Content",
 

@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-DataTip 是面向 Minecraft 1.21.1 与 NeoForge 21 的 JSON 驱动物品 Tooltip
+DataTip 是面向 Minecraft 26.1.2 与 NeoForge 26.1.2.130（Java 25）的 JSON 驱动物品 Tooltip
 系统。资源包可以直接组合文本、物品图标、纹理、旋转方块与实体、进度条、图表、动画和嵌套布局，无需编写 Java 代码。
 
 [构建版本](gradle.properties)
@@ -12,7 +12,7 @@ DataTip 是面向 Minecraft 1.21.1 与 NeoForge 21 的 JSON 驱动物品 Tooltip
 - **快速开始：** [资源包结构](#资源包结构)、[原版 Tooltip 集成](#原版-tooltip-集成)和[键位](#键位)
 - **JSON 参考：** [条目属性](#条目属性)、[通用修饰符](#通用修饰符)、[内置内容类型](#内置内容类型)、
   [变量与表达式](#变量与表达式)、[条件](#条件)和[颜色](#颜色)
-- **工具与扩展：** [配置](#配置)、[JSON Schema](#json-schema)、[旧格式转换](#旧格式转换)、
+- **工具与扩展：** [配置](#配置)、[JSON Schema](#json-schema)、
   [生成完整示例](#生成完整示例)、[Java API](#java-api)和[完整 JSON 示例](#完整-json-示例)
 
 ## 组件主题
@@ -459,7 +459,7 @@ Alt 并滚动滚轮切换。独立面板显示相对坐标、像素尺寸，以�
 ```
 
 DataTip JSON 字符串和 `assets/<namespace>/lang/*.json` 的翻译值都支持 `\n` 显式换行；需要显示字面 `\n` 时写成
-`\\n`。现代解析器不接受旧 `trans` 属性；旧格式转换器会将其改写为 `translate`。
+`\\n`。翻译键使用 `translate`。
 
 | 文本属性                                        | 默认值     | 说明                                                  |
 |-------------------------------------------------|------------|-------------------------------------------------------|
@@ -543,8 +543,7 @@ Shift 折叠。
 进度条下方留 2 像素再显示标签，`labelAlign` 控制对齐。其余组件默认在主体右侧留 4 像素显示标签，空间不足时换行。外层面板、缩放和偏移作用于整个组合。可用
 `showLabel: false` 或 `bindings.showLabel` 隐藏标签。
 
-旧字符串、语言映射和翻译键会转换成文本子节点。原有的 `labelColor` 和 `bindings.labelColor` 会迁移到文本的 `color` 和
-`bindings.color`。转换副本写入游戏目录下的 `datatip_converted`，保留原文件。Datagen 使用 `labeled(body, label)` 或
+标签必须是带有 `type` 的组件对象。Datagen 使用 `labeled(body, label)` 或
 `autoLabeled(body)`。
 
 ### 视觉节点
@@ -718,7 +717,7 @@ Java 扩展组件可实现 `BindableContent`，通过 `bindingKeys()` 声明专�
 配置颜色可直接选择 16 种原版聊天颜色：`BLACK`、`DARK_BLUE`、`DARK_GREEN`、`DARK_AQUA`、`DARK_RED`、
 `DARK_PURPLE`、`GOLD`、`GRAY`、`DARK_GRAY`、`BLUE`、`GREEN`、`AQUA`、`RED`、`LIGHT_PURPLE`、`YELLOW`、
 `WHITE`。选择 `CUSTOM` 时使用对应的自定义颜色值；自定义值支持 `#RRGGBB`、`#AARRGGBB`、`0xAARRGGBB`
-或旧的有符号十进制 ARGB。
+或有符号十进制 ARGB。
 
 ## 配置
 
@@ -762,20 +761,6 @@ Schema 复制到资源包根目录，`assets/<namespace>/datatip/` 下的文件�
 
 仓库中的 [datatip.schema.json](datatip.schema.json) 用于开发时校验。
 
-## 旧格式转换
-
-加载器会识别没有 `type` 的旧对象、原始值/数组形式以及旧的嵌套 `trans` 属性。它会先转换，再把转换结果交给正常的现代解析流程。
-
-- 转换输出会把 `trans` 规范化为 `translate`。
-- `shift`、`prepend` 和 `conditions` 会保留。
-- 现代 JSON 应使用 `translate`；`trans` 不是现代格式的别名。
-- 转换后的文件会写入 `.minecraft/datatip_converted/<resource-namespace>/<resource-path>.json` 供检查。
-
-例如资源 `example:equipment/weapons` 会导出为：
-
-```text
-.minecraft/datatip_converted/example/equipment/weapons.json
-```
 
 ## 生成完整示例
 
@@ -843,7 +828,7 @@ registerTag(ItemTags.PLANKS, entry);
 
 运行时仍支持 `register("example:my_item", entry)`。用 `registerEntries(selector, entries)` 按顺序批量注册，用
 `clearNamespace("example")` 清理该目标命名空间的注册项。Datagen 中调用 `TipContentBuilder.entry(entry)` 可将同一个内置组件条目写成
-JSON。自定义组件可以实现 `JsonTipContent` 并在 `toJson()` 中返回包含 `type` 的对象。旧格式兼容仅限 JSON 读取和转换输出。Java
+JSON。自定义组件可以实现 `JsonTipContent` 并在 `toJson()` 中返回包含 `type` 的对象。Java
 组件统一实现 `TipContent.prepare(context)`。
 
 ### 注册变量、条件和组件读取器

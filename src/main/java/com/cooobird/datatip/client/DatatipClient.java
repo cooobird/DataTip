@@ -6,12 +6,14 @@ import com.cooobird.datatip.api.component.TipContentTooltipComponent;
 import com.cooobird.datatip.event.TipRenderEventHandler;
 import com.cooobird.datatip.event.TooltipThemeHandler;
 import com.cooobird.datatip.internal.loader.TipContentLoader;
+import com.cooobird.datatip.internal.render.TooltipModelRenderer;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
@@ -23,6 +25,7 @@ public class DatatipClient {
 
     public DatatipClient(IEventBus modEventBus, ModContainer modContainer) {
         modContainer.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
+        modEventBus.addListener(TooltipModelRenderer::register);
         modEventBus.addListener(DatatipKeyMappings::register);
         modEventBus.addListener(DatatipClient::registerTooltipComponents);
         modEventBus.addListener(DatatipClient::registerReloadListeners);
@@ -36,14 +39,20 @@ public class DatatipClient {
         event.register(ScrollHintTooltipComponent.class, hint -> hint);
     }
 
-    private static void registerReloadListeners(RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener(CONTENT_LOADER.themeLoader());
-        event.registerReloadListener(CONTENT_LOADER);
-        event.registerReloadListener(CONTENT_LOADER.ruleLoader());
-        // 即使 JSON 未变化，字体或语言重载也需要使旧会话失效。
-        event.registerReloadListener((ResourceManagerReloadListener) manager -> {
+    private static void registerReloadListeners(AddClientReloadListenersEvent event) {
+        var themes = Identifier.fromNamespaceAndPath(Datatip.MODID, "themes");
+        var content = Identifier.fromNamespaceAndPath(Datatip.MODID, "content");
+        var rules = Identifier.fromNamespaceAndPath(Datatip.MODID, "rules");
+        var sessions = Identifier.fromNamespaceAndPath(Datatip.MODID, "sessions");
+        event.addListener(themes, CONTENT_LOADER.themeLoader());
+        event.addListener(content, CONTENT_LOADER);
+        event.addListener(rules, CONTENT_LOADER.ruleLoader());
+        event.addListener(sessions, (ResourceManagerReloadListener) manager -> {
             TooltipSessionRuntime.resourcesReloaded();
             TipRenderEventHandler.setContentSource(CONTENT_LOADER);
         });
+        event.addDependency(themes, content);
+        event.addDependency(content, rules);
+        event.addDependency(rules, sessions);
     }
 }

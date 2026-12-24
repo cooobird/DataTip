@@ -18,13 +18,11 @@ import com.cooobird.datatip.internal.render.VisiblePlanCache;
 import com.cooobird.datatip.internal.variable.VariablePipeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
 
 /// 将 DataTip 内容接入原版 TooltipComponent 调用链。
 ///
@@ -39,6 +37,7 @@ public final class TipContentTooltipComponent
     @Nullable
     private final TooltipViewportBudget viewportBudget;
     private final Object scrollKey;
+    private final int viewportIndex;
 
     @Nullable
     private LayoutSnapshot cachedLayout;
@@ -88,7 +87,7 @@ public final class TipContentTooltipComponent
         this.hit = hit;
         this.viewportBudget = viewportBudget;
         this.scrollKey = scrollKey;
-        if (viewportBudget != null) viewportBudget.register(this);
+        viewportIndex = viewportBudget == null ? -1 : viewportBudget.register(this);
     }
 
     public TipContent content() {
@@ -105,10 +104,9 @@ public final class TipContentTooltipComponent
     }
 
     @Override
-    public int getHeight() {
+    public int getHeight(Font font) {
         if (isExpired()) return 0;
-        Minecraft minecraft = Minecraft.getInstance();
-        PreparedLayout prepared = layout(minecraft.font);
+        PreparedLayout prepared = layout(font);
         return viewportHeight(prepared);
     }
 
@@ -118,21 +116,15 @@ public final class TipContentTooltipComponent
         return toMinecraftDimension(layout(font).allocatedBounds().width());
     }
 
+    // 所有命令在图像阶段按同一棵命令树提交，文字阶段沿用原版空实现。
     @Override
-    public void renderText(Font font, int x, int y, Matrix4f matrix, MultiBufferSource.BufferSource bufferSource) {
-        // Prepared 文字与图片命令统一在图片阶段执行，才能共享滚动和裁剪。
-        if (isExpired()) return;
-        layout(font);
-    }
-
-    @Override
-    public void renderImage(Font font, int x, int y, GuiGraphics graphics) {
+    public void extractImage(Font font, int x, int y, int w, int h, GuiGraphicsExtractor graphics) {
         if (isExpired()) return;
         Minecraft minecraft = Minecraft.getInstance();
         ItemStack renderStack = normalizedStack();
         PreparedLayout prepared = layout(font);
         int tick = minecraft.gui.getGuiTicks();
-        float partial = minecraft.getTimer().getGameTimeDeltaPartialTick(true);
+        float partial = minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(true);
         TipRenderContext context = new TipRenderContext(graphics, font, tick, partial, renderStack, hoverSeconds(tick, partial));
 
         Runnable render = () -> {
@@ -204,12 +196,12 @@ public final class TipContentTooltipComponent
         long layoutGeneration = hit != null
             ? hit.session().generation(TooltipInvalidation.LAYOUT)
             : 0;
-        boolean stackChanged = cachedStack == null || !sameStack(cachedStack, stack);
+        boolean stackChanged = hit == null && (cachedStack == null || !sameStack(cachedStack, stack));
         if (stackChanged || cachedLayoutGeneration != layoutGeneration) {
             conditionScanComplete = false;
             cachedConditionTick = Integer.MIN_VALUE;
         }
-        long conditionFingerprint = conditionFingerprint(stack);
+        long conditionFingerprint = conditionFingerprint(stack, tick);
         if (cachedLayout == null
             || cachedLayout.expired(tick)
             || cachedLayoutGeneration != layoutGeneration
@@ -217,10 +209,11 @@ public final class TipContentTooltipComponent
             || !spec.equals(cachedSpec)
             || cachedLayoutConditionFingerprint != conditionFingerprint
             || stackChanged) {
-            TipLayoutContext layoutContext = TipLayoutContext.bounded(font, stack, spec.preferredWidthLimit());
-            cachedLayout = prepareLayout(font, spec, layoutContext, conditionFingerprint, tick);
+            if (viewportBudget != null) viewportBudget.invalidateHeights();
+            cachedLayout = prepareLayout(font, spec, stack, conditionFingerprint, tick);
             cachedFont = font;
-            cachedStack = stack.copy();
+            // 命中对象持有本次悬停的物品快照，只有直接构造的组件需要自行快照。
+            if (hit == null) cachedStack = stack.copy();
             cachedSpec = spec;
             cachedLayoutGeneration = layoutGeneration;
             cachedLayoutConditionFingerprint = conditionFingerprint;
@@ -228,9 +221,8 @@ public final class TipContentTooltipComponent
         return cachedLayout.layout();
     }
 
-    private long conditionFingerprint(ItemStack stack) {
+    private long conditionFingerprint(ItemStack stack, int tick) {
         if (conditionScanComplete && !hasNodeConditions) return 0L;
-        int tick = Minecraft.getInstance().gui.getGuiTicks();
         if (conditionScanComplete && cachedConditionTick == tick) {
             return currentConditionFingerprint;
         }
@@ -278,7 +270,7 @@ public final class TipContentTooltipComponent
             Font font = cachedFont != null
                 ? cachedFont
                 : Minecraft.getInstance().font;
-            return viewportBudget.heightFor(this, font);
+            return viewportBudget.heightFor(viewportIndex, font, toMinecraftDimension(prepared.allocatedBounds().height()));
         }
         int contentHeight = toMinecraftDimension(prepared.allocatedBounds().height());
         TipMeasureSpec spec = cachedSpec != null ? cachedSpec : measureSpec();
@@ -315,22 +307,23 @@ public final class TipContentTooltipComponent
             && ItemStack.isSameItemSameComponents(first, second);
     }
 
-    private LayoutSnapshot prepareLayout(Font font, TipMeasureSpec spec, TipLayoutContext context,
+    private LayoutSnapshot prepareLayout(Font font, TipMeasureSpec spec, ItemStack stack,
                                          long conditions, int tick) {
-        if (hit == null) return snapshot(font, spec, context, conditions, tick);
+        if (hit == null) return snapshot(font, spec, stack, conditions, tick);
         LayoutSlot slot = new LayoutSlot(scrollKey);
         return TooltipSessionContext.call(hit.session(), () -> {
             LayoutSnapshot cached = hit.session().cached(TooltipInvalidation.LAYOUT, slot, LayoutSnapshot.class);
             if (cached != null && cached.content == content && cached.font == font && cached.spec.equals(spec)
                 && hit.itemFingerprint().equals(cached.item) && cached.conditions == conditions && !cached.expired(tick))
                 return cached;
-            LayoutSnapshot created = snapshot(font, spec, context, conditions, tick);
+            LayoutSnapshot created = snapshot(font, spec, stack, conditions, tick);
             hit.session().cache(TooltipInvalidation.LAYOUT, slot, created);
             return created;
         });
     }
 
-    private LayoutSnapshot snapshot(Font font, TipMeasureSpec spec, TipLayoutContext context, long conditions, int tick) {
+    private LayoutSnapshot snapshot(Font font, TipMeasureSpec spec, ItemStack stack, long conditions, int tick) {
+        TipLayoutContext context = TipLayoutContext.bounded(font, stack, spec.preferredWidthLimit());
         var result = VariablePipeline.evaluate(() -> new TipPrepareContext(context, spec).prepareRoot(content));
         return new LayoutSnapshot(content, font, spec, hit == null ? null : hit.itemFingerprint(),
             conditions, result.value(), result.dynamic(), tick);

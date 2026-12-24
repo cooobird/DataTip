@@ -6,7 +6,7 @@ import com.cooobird.datatip.api.content.BlockContent;
 import com.cooobird.datatip.api.content.ModelSettings;
 import com.google.gson.JsonObject;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
@@ -16,9 +16,9 @@ final class BlockContentParser implements ContentParser {
     public BlockContent parse(JsonObject json, ParseContext context) {
         // 解析方块类型
         String blockId = context.getString(json, "block", "minecraft:stone");
-        ResourceLocation blockLocation = ResourceLocation.parse(blockId);
+        Identifier blockLocation = Identifier.parse(blockId);
 
-        Block block = BuiltInRegistries.BLOCK.get(blockLocation);
+        Block block = BuiltInRegistries.BLOCK.getValue(blockLocation);
         if (block == null) {
             block = Blocks.STONE;  // 回退到默认方块
         }

@@ -287,7 +287,7 @@ public class CarouselContent implements LayoutContainer {
         if (!pageTexts.isEmpty()) {
             String pageText = pageTexts.get(displayedIndex);
             int pageWidth = pageWidths.get(displayedIndex);
-            context.graphics().drawString(
+            context.graphics().text(
                 context.font(),
                 pageText,
                 coordinate(x, ((long) width - pageWidth) / 2),

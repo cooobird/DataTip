@@ -57,14 +57,10 @@ public final class TooltipSessionManager implements AutoCloseable {
         closeActive();
     }
 
-    public synchronized void beginFrame() {
-        touchedThisFrame = false;
-    }
-
+    // GUI 提取结束后统一结算，避免在提取与绘制之间清除本帧的悬停标记。
     public synchronized void endFrame() {
-        if (!touchedThisFrame) {
-            closeActive();
-        }
+        if (!touchedThisFrame) closeActive();
+        touchedThisFrame = false;
     }
 
     public synchronized void onWorldChanged() {

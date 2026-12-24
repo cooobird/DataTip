@@ -11,9 +11,9 @@ import net.neoforged.neoforge.data.event.GatherDataEvent;
 @EventBusSubscriber(modid = Datatip.MODID)
 public class DatatipDataGen {
     @SubscribeEvent
-    static void gatherData(GatherDataEvent event) {
+    static void gatherData(GatherDataEvent.Client event) {
 //        var generator = event.getGenerator();
 //        var output = generator.getPackOutput();
-//        generator.addProvider(event.includeClient(), new ExampleTooltipProvider(output));
+//        generator.addProvider(true, new ExampleTooltipProvider(output));
     }
 }

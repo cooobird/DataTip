@@ -4,7 +4,7 @@ import com.cooobird.datatip.api.content.BaseTextContent;
 import com.cooobird.datatip.api.content.TextAppearance;
 import com.cooobird.datatip.api.content.TextContent;
 import com.cooobird.datatip.api.util.ColorParser;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.Map;
 
@@ -23,7 +23,7 @@ public final class TipTextContentFactory {
 
     public static TextContent text(String text, String color, String font) {
         return new TextContent(text, null, null, null, null,
-            new TextAppearance(ResourceLocation.tryParse(font), parseColor(color), null, true,
+            new TextAppearance(Identifier.tryParse(font), parseColor(color), null, true,
                 BaseTextContent.TextAlign.LEFT, 12, false, false, false, false, false), 0);
     }
 
@@ -37,7 +37,7 @@ public final class TipTextContentFactory {
 
     public static TextContent langText(Map<String, String> langText, String color, String font) {
         return new TextContent(null, null, null, langText, null,
-            new TextAppearance(ResourceLocation.tryParse(font), parseColor(color), null, true,
+            new TextAppearance(Identifier.tryParse(font), parseColor(color), null, true,
                 BaseTextContent.TextAlign.LEFT, 12, false, false, false, false, false), 0);
     }
 

@@ -5,14 +5,14 @@ import net.minecraft.world.item.ItemStack;
 
 /// ItemContent 的可复用选项；未设置的属性保留来源值，apply 创建新内容。
 public final class ItemOptions {
-    private ItemStack stack;
+    private ItemContent replacement;
     private Integer size;
     private Boolean showCount;
     private Boolean showDurability;
     private Integer count;
 
     public ItemOptions stack(ItemStack value) {
-        stack = value;
+        replacement = ItemContent.of(value);
         return this;
     }
 
@@ -37,10 +37,10 @@ public final class ItemOptions {
     }
 
     public ItemContent apply(ItemContent source) {
-        ItemStack resolvedStack = stack != null ? stack.copy() : source.stack();
-        if (count != null) resolvedStack.setCount(count);
+        ItemContent base = replacement != null ? replacement : source;
         return new ItemContent(
-            resolvedStack,
+            base.template(),
+            count != null ? count : base.count(),
             size != null ? size : source.size(),
             showCount != null ? showCount : source.showCount(),
             showDurability != null ? showDurability : source.showDurability()

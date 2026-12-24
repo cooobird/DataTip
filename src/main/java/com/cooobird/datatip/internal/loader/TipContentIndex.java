@@ -2,7 +2,7 @@ package com.cooobird.datatip.internal.loader;
 
 import com.cooobird.datatip.api.TipContentEntry;
 import com.cooobird.datatip.api.condition.ConditionChecker;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.*;
@@ -55,11 +55,11 @@ public final class TipContentIndex {
     }
 
     public List<TipContentEntry> find(ItemStack stack) {
-        var key = stack.getItemHolder().getKey();
-        String itemId = key == null ? "minecraft:air" : key.location().toString();
+        var key = stack.typeHolder().getKey();
+        String itemId = key == null ? "minecraft:air" : key.identifier().toString();
         List<TipContentEntry> result = getEntries(itemId, stack);
         if (!tagContents.isEmpty()) {
-            stack.getTags().forEach(tag -> {
+            stack.typeHolder().tags().forEach(tag -> {
                 List<TipContentEntry> entries = tagContents.get(tag.location().toString());
                 if (entries != null) addMatchingEntries(result, entries, stack);
             });
@@ -96,7 +96,7 @@ public final class TipContentIndex {
         String resourceKey = wildcard
             ? rawKey.replace('*', 'a').replace('?', 'a')
             : rawKey;
-        return ResourceLocation.tryParse(resourceKey) != null;
+        return Identifier.tryParse(resourceKey) != null;
     }
 
     private static void addMatchingEntries(

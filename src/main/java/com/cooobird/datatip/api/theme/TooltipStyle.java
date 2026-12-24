@@ -2,7 +2,7 @@ package com.cooobird.datatip.api.theme;
 
 import com.google.gson.JsonObject;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 /// 整体提示框的外观。未指定的背景或边框沿用事件中的原有颜色。
@@ -40,7 +40,7 @@ public record TooltipStyle(@Nullable Paint background, @Nullable Paint border, b
 
     private static NineSlice texture(JsonObject part) {
         if (!part.has("texture")) throw new IllegalArgumentException("Missing tooltip texture");
-        return new NineSlice(ResourceLocation.parse(part.get("texture").getAsString()), size(part, "slice", 4),
+        return new NineSlice(Identifier.parse(part.get("texture").getAsString()), size(part, "slice", 4),
             size(part, "textureWidth", 16), size(part, "textureHeight", 16));
     }
 
@@ -99,7 +99,7 @@ public record TooltipStyle(@Nullable Paint background, @Nullable Paint border, b
     public record Paint(int top, int bottom, int thickness, int pulseTicks, @Nullable NineSlice texture) {
     }
 
-    public record NineSlice(ResourceLocation texture, int slice, int width, int height) {
+    public record NineSlice(Identifier texture, int slice, int width, int height) {
         public NineSlice {
             if (slice < 1 || 2L * slice >= Math.min(width, height)) {
                 throw new IllegalArgumentException("Nine-slice texture needs a non-empty center");

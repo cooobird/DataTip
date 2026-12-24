@@ -2,7 +2,7 @@
 
 [简体中文](README_zh.md)
 
-DataTip is a JSON-driven custom item tooltip system for Minecraft 1.21.1 and NeoForge 21. Resource packs can combine
+DataTip is a JSON-driven custom item tooltip system for Minecraft 26.1.2 and NeoForge 26.1.2.130 (Java 25). Resource packs can combine
 text, item icons, textures, rotating blocks and entities, progress bars, charts, animation, and nested layouts without
 writing Java code.
 
@@ -16,7 +16,7 @@ writing Java code.
   [built-in content types](#built-in-content-types), [variables](#variables-and-expressions),
   [conditions](#conditions), and [colors](#colors)
 - **Tooling and extension:** [configuration](#configuration), [JSON Schema](#json-schema),
-  [legacy conversion](#legacy-conversion), [generated examples](#generated-examples), [Java API](#java-api),
+  [generated examples](#generated-examples), [Java API](#java-api),
   and the [complete JSON example](#complete-json-example)
 
 ## Component themes
@@ -475,8 +475,7 @@ keybind components:
 ```
 
 Both DataTip JSON strings and translations in `assets/<namespace>/lang/*.json` support explicit `\n` line breaks. Write
-`\\n` when the visible text must contain the literal characters `\n`. The old `trans` property is not accepted by the
-modern parser; the legacy converter rewrites it to `translate`.
+`\\n` when the visible text must contain the literal characters `\n`. Use `translate` for translation keys.
 
 | Text property                                   | Default        | Description                                              |
 |-------------------------------------------------|----------------|----------------------------------------------------------|
@@ -571,9 +570,7 @@ Progress bars place labels 2 pixels below the bar and honor `labelAlign`. Other 
 and wrap when needed. Panels and transforms apply to the group. Use `showLabel: false` or `bindings.showLabel` to hide a
 label.
 
-Legacy strings, language maps and translation keys become text nodes. Their `labelColor` and `bindings.labelColor` move
-to the text node's `color` and `bindings.color`. Converted copies go to `datatip_converted` in the game directory. The
-source files stay intact. Use `labeled(body, label)` or `autoLabeled(body)` in Datagen.
+Labels require a component object with a `type` field. Use `labeled(body, label)` or `autoLabeled(body)` in Datagen.
 
 ### Visual nodes
 
@@ -754,7 +751,7 @@ are also accepted.
 Configuration colors can directly select any of the 16 vanilla chat colors: `BLACK`, `DARK_BLUE`, `DARK_GREEN`,
 `DARK_AQUA`, `DARK_RED`, `DARK_PURPLE`, `GOLD`, `GRAY`, `DARK_GRAY`, `BLUE`, `GREEN`, `AQUA`, `RED`,
 `LIGHT_PURPLE`, `YELLOW`, and `WHITE`. Select `CUSTOM` to use the associated custom value. Custom values accept
-`#RRGGBB`, `#AARRGGBB`, `0xAARRGGBB`, or the legacy signed decimal ARGB representation.
+`#RRGGBB`, `#AARRGGBB`, `0xAARRGGBB`, or signed decimal ARGB.
 
 ## Configuration
 
@@ -803,22 +800,6 @@ relative path.
 
 The repository also keeps [datatip.schema.json](datatip.schema.json) for development.
 
-## Legacy conversion
-
-The loader detects legacy entries such as objects without `type`, primitive/array forms, and old nested `trans`
-properties. It converts them first and then sends the converted output through the normal modern parser.
-
-- `trans` is normalized to `translate` in converted output.
-- `shift`, `prepend`, and `conditions` are preserved.
-- Modern JSON should use `translate`; `trans` is not a supported modern alias.
-- Converted files are written under `.minecraft/datatip_converted/<resource-namespace>/<resource-path>.json` for
-  inspection.
-
-For example, the resource `example:equipment/weapons` is exported as:
-
-```text
-.minecraft/datatip_converted/example/equipment/weapons.json
-```
 
 ## Generated examples
 
@@ -890,8 +871,7 @@ Import `ConditionChecker.Condition` as `Condition`. Combine predicates with `all
 The string selector API still accepts `register("example:my_item", entry)`. Use `registerEntries(selector, entries)` for
 an ordered batch and `clearNamespace("example")` to remove registrations targeting that namespace. In datagen,
 `TipContentBuilder.entry(entry)` writes the same built-in content entry to JSON. Custom components can implement
-`JsonTipContent` and return an object containing `type` from `toJson()`. Legacy support covers JSON import and
-conversion only. Java components implement `TipContent.prepare(context)`.
+`JsonTipContent` and return an object containing `type` from `toJson()`. Java components implement `TipContent.prepare(context)`.
 
 ### Register variables, conditions, and component readers
 

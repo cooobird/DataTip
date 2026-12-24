@@ -22,7 +22,7 @@ public final class CustomDataPathReader {
     @Nullable
     public static String get(ItemStack stack, String path) {
         Tag tag = getTag(stack, path);
-        return tag != null ? tag.getAsString() : null;
+        return tag != null ? tag.asString().orElseGet(tag::toString) : null;
     }
 
     @Nullable
@@ -86,11 +86,11 @@ public final class CustomDataPathReader {
             return expected == null;
         }
         if (expected instanceof Boolean bool && actual instanceof NumericTag numeric) {
-            return (numeric.getAsDouble() != 0) == bool;
+            return (numeric.doubleValue() != 0) == bool;
         }
         if (expected instanceof Number number && actual instanceof NumericTag numeric) {
-            return Double.compare(numeric.getAsDouble(), number.doubleValue()) == 0;
+            return Double.compare(numeric.doubleValue(), number.doubleValue()) == 0;
         }
-        return actual.getAsString().equals(String.valueOf(expected));
+        return actual.asString().orElseGet(actual::toString).equals(String.valueOf(expected));
     }
 }

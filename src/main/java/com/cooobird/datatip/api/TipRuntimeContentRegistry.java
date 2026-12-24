@@ -33,7 +33,7 @@ public final class TipRuntimeContentRegistry {
     public static void registerItem(ItemLike item, TipContentEntry entry) {
         var key = BuiltInRegistries.ITEM.getResourceKey(item.asItem())
             .orElseThrow(() -> new IllegalArgumentException("Unregistered item"));
-        register(key.location().toString(), entry);
+        register(key.identifier().toString(), entry);
     }
 
     public static void registerTag(TagKey<Item> tag, TipContent content) {

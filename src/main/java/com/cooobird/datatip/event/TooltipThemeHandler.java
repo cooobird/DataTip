@@ -8,8 +8,8 @@ import com.cooobird.datatip.internal.loader.TooltipRuleLoader;
 import com.cooobird.datatip.internal.render.TooltipFrameRenderer;
 import com.mojang.datafixers.util.Either;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
@@ -18,7 +18,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.event.TagsUpdatedEvent;
-import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -84,7 +83,7 @@ public final class TooltipThemeHandler {
         }
     }
 
-    private void draw(RenderTooltipEvent.Color event) {
+    private void draw(RenderTooltipEvent.Texture event) {
         if (!DatatipConfig.ENABLED.get() || event.getItemStack().isEmpty() || event.getComponents().isEmpty()) return;
         var components = event.getComponents();
         var candidates = rules.candidates(event.getItemStack());
@@ -106,16 +105,16 @@ public final class TooltipThemeHandler {
         if (style == null) style = candidates.find(event.getItemStack());
         if (style == null) return;
         boolean firstTitle = title != null && components.getFirst() == title;
-        boolean drawFrame = TooltipFrameRenderer.prepareColors(event, style, firstTitle && style.separator() != null);
+        boolean drawFrame = TooltipFrameRenderer.needsFrame(style, firstTitle && style.separator() != null);
         if (!drawFrame && (title == null || !style.centerTitle())) return;
         int width = 0;
         int height = components.size() == 1 ? -2 : 0;
         for (var component : components) {
             width = Math.max(width, component.getWidth(event.getFont()));
-            height += component.getHeight();
+            height += component.getHeight(event.getFont());
         }
         if (title != null) title.available = width;
-        if (drawFrame) TooltipFrameRenderer.draw(event, style, width, height, firstTitle ? title.getHeight() : 0);
+        if (drawFrame) TooltipFrameRenderer.draw(event, style, width, height, firstTitle ? title.getHeight(event.getFont()) : 0);
     }
 
     private record Gap(TooltipStyle style) implements TooltipComponent, ClientTooltipComponent {
@@ -125,7 +124,7 @@ public final class TooltipThemeHandler {
         }
 
         @Override
-        public int getHeight() {
+        public int getHeight(Font font) {
             return style.lineSpacing();
         }
     }
@@ -153,7 +152,7 @@ public final class TooltipThemeHandler {
             height = style.titleGap() + (style.separator() == null ? 0 : 2);
             for (var line : lines) {
                 width = Math.max(width, line.getWidth(font));
-                height += line.getHeight();
+                height += line.getHeight(font);
             }
         }
 
@@ -163,16 +162,16 @@ public final class TooltipThemeHandler {
         }
 
         @Override
-        public int getHeight() {
+        public int getHeight(Font font) {
             return lines.isEmpty() ? 10 : height;
         }
 
         @Override
-        public void renderText(Font font, int x, int y, Matrix4f pose, MultiBufferSource.BufferSource buffer) {
+        public void extractText(GuiGraphicsExtractor graphics, Font font, int x, int y) {
             for (var line : lines) {
                 int dx = style.centerTitle() ? (available - line.getWidth(font)) / 2 : 0;
-                line.renderText(font, x + dx, y, pose, buffer);
-                y += line.getHeight();
+                line.extractText(graphics, font, x + dx, y);
+                y += line.getHeight(font);
             }
         }
     }

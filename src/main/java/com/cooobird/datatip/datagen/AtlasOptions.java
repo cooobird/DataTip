@@ -1,21 +1,21 @@
 package com.cooobird.datatip.datagen;
 
 import com.cooobird.datatip.api.content.AtlasContent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /// AtlasContent 的可复用选项；未设置的属性保留来源值，apply 创建新内容。
 public final class AtlasOptions {
-    private ResourceLocation texturePath;
+    private Identifier texturePath;
     private Integer width;
     private Integer height;
 
-    public AtlasOptions texturePath(ResourceLocation value) {
+    public AtlasOptions texturePath(Identifier value) {
         texturePath = value;
         return this;
     }
 
     public AtlasOptions texturePath(String value) {
-        return texturePath(ResourceLocation.parse(value));
+        return texturePath(Identifier.parse(value));
     }
 
     public AtlasOptions width(int value) {

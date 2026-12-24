@@ -6,8 +6,9 @@ import com.cooobird.datatip.api.node.BindingValues;
 import com.cooobird.datatip.api.util.ColorParser;
 import com.cooobird.datatip.api.util.VariableResolver;
 import com.cooobird.datatip.event.TipRenderEventHandler;
+import net.minecraft.network.chat.FontDescription;
 import net.minecraft.network.chat.Style;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -73,7 +74,7 @@ public abstract class BaseTextContent implements TipContent {
         return appearance;
     }
 
-    public @Nullable ResourceLocation font() {
+    public @Nullable Identifier font() {
         return appearance.font();
     }
 
@@ -151,7 +152,7 @@ public abstract class BaseTextContent implements TipContent {
     /// 构建指定颜色的文本样式。
     protected Style buildStyle(int customColor) {
         Style style = Style.EMPTY.withColor(customColor);
-        if (font() != null) style = style.withFont(font());
+        if (font() != null) style = style.withFont(new FontDescription.Resource(font()));
         if (bold()) style = style.withBold(true);
         if (italic()) style = style.withItalic(true);
         if (underlined()) style = style.withUnderlined(true);

@@ -1,11 +1,11 @@
 package com.cooobird.datatip.datagen;
 
 import com.cooobird.datatip.api.content.ImageContent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /// ImageContent 的可复用选项；未设置的属性保留来源值，apply 创建新内容。
 public final class ImageOptions {
-    private ResourceLocation texture;
+    private Identifier texture;
     private Integer width;
     private Integer height;
     private Integer u;
@@ -13,13 +13,13 @@ public final class ImageOptions {
     private Integer textureWidth;
     private Integer textureHeight;
 
-    public ImageOptions texture(ResourceLocation value) {
+    public ImageOptions texture(Identifier value) {
         texture = value;
         return this;
     }
 
     public ImageOptions texture(String value) {
-        return texture(ResourceLocation.parse(value));
+        return texture(Identifier.parse(value));
     }
 
     public ImageOptions width(int value) {

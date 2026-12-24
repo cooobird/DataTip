@@ -4,7 +4,7 @@ import com.cooobird.datatip.api.ContentParser;
 import com.cooobird.datatip.api.ParseContext;
 import com.cooobird.datatip.api.content.ImageContent;
 import com.google.gson.JsonObject;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /// ImageContent 解析器。
 ///
@@ -66,7 +66,7 @@ final class ImageContentParser implements ContentParser {
     public ImageContent parse(JsonObject json, ParseContext context) {
         // 解析纹理位置
         String textureStr = context.getString(json, "texture", "minecraft:textures/gui/icons.png");
-        ResourceLocation texture = ResourceLocation.parse(textureStr);
+        Identifier texture = Identifier.parse(textureStr);
 
         // 获取尺寸
         int width = context.getInt(json, "width", 64);

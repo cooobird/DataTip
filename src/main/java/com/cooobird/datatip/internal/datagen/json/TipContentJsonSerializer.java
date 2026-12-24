@@ -13,7 +13,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 import java.util.Locale;
@@ -132,7 +132,7 @@ public final class TipContentJsonSerializer {
             case AtlasContent atlas -> TipVisualJsonWriter.writeAtlas(
                 json, atlas.texturePath(), atlas.width(), atlas.height());
             case ImageContent(
-                ResourceLocation texture, int width, int height, int u, int v, int textureWidth, int textureHeight
+                Identifier texture, int width, int height, int u, int v, int textureWidth, int textureHeight
             ) -> TipVisualJsonWriter.writeImage(json, texture, width, height, u, v, textureWidth, textureHeight);
             case ChartContent(
                 ChartContent.ChartType type, List<ChartContent.ChartEntry> entries, int width, int height,

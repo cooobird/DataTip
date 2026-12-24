@@ -5,7 +5,7 @@ import com.cooobird.datatip.api.content.BaseTextContent.TextAlign;
 import com.cooobird.datatip.api.content.TextAppearance;
 import com.cooobird.datatip.api.content.TextContentDefaults;
 import com.google.gson.JsonObject;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 /// 文本和打字机共用样式解析，Shift 折叠由外层 TipNode 处理。
 final class TextAppearanceParser {
@@ -23,7 +23,7 @@ final class TextAppearanceParser {
             case "right" -> TextAlign.RIGHT;
             default -> TextAlign.LEFT;
         };
-        return new TextAppearance(font.isEmpty() ? null : ResourceLocation.tryParse(font), color, dynamic ? raw : null,
+        return new TextAppearance(font.isEmpty() ? null : Identifier.tryParse(font), color, dynamic ? raw : null,
             context.getBoolean(json, "shadow", true), align, context.getInt(json, "lineHeight", TextContentDefaults.lineHeight()),
             context.getBoolean(json, "bold", false), context.getBoolean(json, "italic", false),
             context.getBoolean(json, "underlined", false), context.getBoolean(json, "strikethrough", false), false);

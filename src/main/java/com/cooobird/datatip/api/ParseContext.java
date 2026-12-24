@@ -6,7 +6,7 @@ import com.cooobird.datatip.internal.loader.TipTreeParser;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -18,10 +18,15 @@ import java.util.*;
 /// @author cooobird
 /// @since 1.2.0
 public class ParseContext {
-    private static final ResourceLocation DEFAULT_THEME = ResourceLocation.fromNamespaceAndPath("datatip", "default");
-    private final Set<String> warnings;
+    private static final Identifier DEFAULT_THEME = Identifier.fromNamespaceAndPath("datatip", "default");
+    private static final class Diagnostics {
+        final Set<String> warnings = new LinkedHashSet<>();
+        int failures;
+    }
+
+    private final Diagnostics diagnostics;
     private final Location location;
-    private final Map<ResourceLocation, TipTheme> themes;
+    private final Map<Identifier, TipTheme> themes;
     private final TipTheme style;
     private final TipTheme decoration;
 
@@ -29,16 +34,16 @@ public class ParseContext {
         this(Map.of());
     }
 
-    public ParseContext(Map<ResourceLocation, TipTheme> themes) {
-        this(Map.copyOf(themes), themes.getOrDefault(DEFAULT_THEME, TipTheme.EMPTY), TipTheme.EMPTY, new LinkedHashSet<>(), null);
+    public ParseContext(Map<Identifier, TipTheme> themes) {
+        this(Map.copyOf(themes), themes.getOrDefault(DEFAULT_THEME, TipTheme.EMPTY), TipTheme.EMPTY, new Diagnostics(), null);
     }
 
-    private ParseContext(Map<ResourceLocation, TipTheme> themes, TipTheme style,
-                         TipTheme decoration, Set<String> warnings, Location location) {
+    private ParseContext(Map<Identifier, TipTheme> themes, TipTheme style,
+                         TipTheme decoration, Diagnostics diagnostics, Location location) {
         this.themes = themes;
         this.style = style;
         this.decoration = decoration;
-        this.warnings = warnings;
+        this.diagnostics = diagnostics;
         this.location = location;
     }
 
@@ -51,7 +56,7 @@ public class ParseContext {
     }
 
     public ParseContext at(String segment) {
-        return new ParseContext(themes, style, decoration, warnings, new Location(location, segment));
+        return new ParseContext(themes, style, decoration, diagnostics, new Location(location, segment));
     }
 
     public Map<String, String> bindings(JsonObject node) {
@@ -71,17 +76,17 @@ public class ParseContext {
     public ParseContext forNode(JsonObject node) {
         if (!node.has("theme")) return descendants();
         JsonElement reference = node.get("theme");
-        ResourceLocation id = reference.isJsonPrimitive() ? ResourceLocation.tryParse(reference.getAsString()) : null;
+        Identifier id = reference.isJsonPrimitive() ? Identifier.tryParse(reference.getAsString()) : null;
         TipTheme local = id == null ? null : themes.get(id);
         if (local == null) {
             addWarning("Unknown DataTip theme: " + reference);
             return descendants();
         }
-        return new ParseContext(themes, style.overlay(local), local, warnings, location);
+        return new ParseContext(themes, style.overlay(local), local, diagnostics, location);
     }
 
     private ParseContext descendants() {
-        return decoration == TipTheme.EMPTY ? this : new ParseContext(themes, style, TipTheme.EMPTY, warnings, location);
+        return decoration == TipTheme.EMPTY ? this : new ParseContext(themes, style, TipTheme.EMPTY, diagnostics, location);
     }
 
     /// 返回当前作用域应用主题后的节点，调用方应将返回值视为只读。
@@ -93,21 +98,31 @@ public class ParseContext {
     ///
     /// @param warning 警告信息
     public void addWarning(String warning) {
-        warnings.add(location == null ? warning : location.format() + ": " + warning);
+        diagnostics.warnings.add(location == null ? warning : location.format() + ": " + warning);
+    }
+
+    // 子节点共享诊断记录。可恢复的样式警告不影响增量加载。
+    public void addFailure(String message) {
+        diagnostics.failures++;
+        addWarning(message);
+    }
+
+    public int failureCount() {
+        return diagnostics.failures;
     }
 
     /// 获取所有解析警告。
     ///
     /// @return 警告列表
     public List<String> getWarnings() {
-        return List.copyOf(warnings);
+        return List.copyOf(diagnostics.warnings);
     }
 
     /// 是否存在警告。
     ///
     /// @return true 表示存在警告
     public boolean hasWarnings() {
-        return !warnings.isEmpty();
+        return !diagnostics.warnings.isEmpty();
     }
 
     /// 解析嵌套的 TipContent。
