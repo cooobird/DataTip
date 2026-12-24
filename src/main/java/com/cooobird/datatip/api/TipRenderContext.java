@@ -23,7 +23,8 @@ import org.joml.Matrix3x2fStack;
 /// @param itemStack   当前物品栈，用于变量解析
 /// @author cooobird
 /// @since 1.2.0
-public record TipRenderContext(GuiGraphicsExtractor graphics, Font font, int tickCount, float partialTick, ItemStack itemStack,
+public record TipRenderContext(GuiGraphicsExtractor graphics, Font font, int tickCount, float partialTick,
+                               ItemStack itemStack,
                                double hoverSeconds) {
     public TipRenderContext(GuiGraphicsExtractor graphics, Font font, int tickCount, float partialTick, ItemStack itemStack) {
         this(graphics, font, tickCount, partialTick, itemStack, 0);

@@ -19,6 +19,7 @@ import java.util.*;
 /// @since 1.2.0
 public class ParseContext {
     private static final Identifier DEFAULT_THEME = Identifier.fromNamespaceAndPath("datatip", "default");
+
     private static final class Diagnostics {
         final Set<String> warnings = new LinkedHashSet<>();
         int failures;

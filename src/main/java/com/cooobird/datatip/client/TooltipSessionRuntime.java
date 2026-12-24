@@ -148,7 +148,7 @@ public final class TooltipSessionRuntime {
         ItemStackFingerprint fingerprint,
         boolean shiftDown
     ) {
-        int guiScale = Math.max(1, (int) Math.round(minecraft.getWindow().getGuiScale()));
+        int guiScale = Math.max(1, Math.round(minecraft.getWindow().getGuiScale()));
         Object world = minecraft.level != null ? minecraft.level : NO_WORLD;
         return new TooltipDependencies(
             RESOURCE_REVISION.get(),

@@ -13,7 +13,7 @@
   "patternProperties": {
     "^_": true,
     "^(#)?[a-z0-9_.-]+:[a-z0-9_./*?-]+$": {
-      "$ref": "#/$defs/entry"
+      "$ref": "#/$defs/content"
     }
   },
   "additionalProperties": false,
@@ -1817,38 +1817,31 @@
           "type": "boolean"
         },
         "label": {
-          "description": "A nested component. Use type auto for the item name or progress percentage. Legacy localized text is converted to a text node.",
+          "description": "A nested component. Use type auto for the item name or progress percentage.",
+          "type": "object",
+          "required": [
+            "type"
+          ],
           "if": {
-            "type": "object",
-            "required": [
-              "type"
-            ]
-          },
-          "then": {
-            "if": {
-              "properties": {
-                "type": {
-                  "const": "auto"
-                }
+            "properties": {
+              "type": {
+                "const": "auto"
               }
-            },
-            "then": {
-              "properties": {
-                "type": {
-                  "const": "auto"
-                },
-                "color": {
-                  "$ref": "#/$defs/color"
-                }
-              },
-              "additionalProperties": false
-            },
-            "else": {
-              "$ref": "#/$defs/content"
             }
           },
+          "then": {
+            "properties": {
+              "type": {
+                "const": "auto"
+              },
+              "color": {
+                "$ref": "#/$defs/color"
+              }
+            },
+            "additionalProperties": false
+          },
           "else": {
-            "$ref": "#/$defs/localizedValue"
+            "$ref": "#/$defs/content"
           }
         },
         "labelColor": {
@@ -2097,70 +2090,6 @@
         }
       },
       "additionalProperties": true
-    },
-    "legacyObject": {
-      "type": "object",
-      "not": {
-        "required": [
-          "type"
-        ]
-      },
-      "required": [
-        "text"
-      ],
-      "properties": {
-        "text": {
-          "oneOf": [
-            {
-              "type": "string"
-            },
-            {
-              "type": "array"
-            },
-            {
-              "type": "object"
-            }
-          ]
-        },
-        "color": {
-          "$ref": "#/$defs/color"
-        },
-        "shift": {
-          "type": "boolean"
-        },
-        "showShiftHint": {
-          "type": "boolean",
-          "default": true,
-          "description": "Whether this entry contributes a Shift hint. False hides the hint without disabling key expansion."
-        },
-        "prepend": {
-          "type": "boolean"
-        },
-        "conditions": {
-          "$ref": "#/$defs/conditions"
-        }
-      },
-      "additionalProperties": true
-    },
-    "entry": {
-      "description": "Modern content or a legacy-compatible string, string array, or text object.",
-      "oneOf": [
-        {
-          "type": "string"
-        },
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          }
-        },
-        {
-          "$ref": "#/$defs/content"
-        },
-        {
-          "$ref": "#/$defs/legacyObject"
-        }
-      ]
     }
   }
 }

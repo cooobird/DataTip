@@ -114,7 +114,8 @@ public final class TooltipThemeHandler {
             height += component.getHeight(event.getFont());
         }
         if (title != null) title.available = width;
-        if (drawFrame) TooltipFrameRenderer.draw(event, style, width, height, firstTitle ? title.getHeight(event.getFont()) : 0);
+        if (drawFrame)
+            TooltipFrameRenderer.draw(event, style, width, height, firstTitle ? title.getHeight(event.getFont()) : 0);
     }
 
     private record Gap(TooltipStyle style) implements TooltipComponent, ClientTooltipComponent {

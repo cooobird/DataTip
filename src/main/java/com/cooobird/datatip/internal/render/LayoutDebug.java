@@ -87,7 +87,8 @@ public final class LayoutDebug {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void scroll(ScreenEvent.MouseScrolled.Pre event) {
-        if (mode != Mode.DETAILS || !Minecraft.getInstance().hasAltDown() || count == 0 || event.getScrollDeltaY() == 0) return;
+        if (mode != Mode.DETAILS || !Minecraft.getInstance().hasAltDown() || count == 0 || event.getScrollDeltaY() == 0)
+            return;
         selected = Math.floorMod(selected + (event.getScrollDeltaY() > 0 ? -1 : 1), count);
         event.setCanceled(true);
     }

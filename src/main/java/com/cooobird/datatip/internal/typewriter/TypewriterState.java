@@ -18,6 +18,8 @@ public final class TypewriterState {
 
     // 与排版共享变量替换后的文本，字符推进和可见行使用同一份数据。
     void setLines(List<String> lines) {
+        // 行数变化会使旧行索引失效，普通变量更新则保留打字进度。
+        if (lines.size() != this.lines.size()) reset();
         this.lines = lines;
     }
 

@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/// 只接收已转换的标准节点，提示内容与正文共用组件树解析器。
+/// 提示内容与正文共用组件树解析器。
 final class TipContentEntryParser {
     private TipContentEntryParser() {
     }

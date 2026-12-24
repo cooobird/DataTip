@@ -88,7 +88,8 @@ public final class TooltipModelRenderer extends PictureInPictureRenderer<Tooltip
     }
 
     record State(int x0, int y0, int x1, int y1, float scale, Matrix3x2f pose, @Nullable ScreenRectangle scissorArea,
-                 ScreenRectangle bounds, float alpha, Model model) implements PictureInPictureRenderState {}
+                 ScreenRectangle bounds, float alpha, Model model) implements PictureInPictureRenderState {
+    }
 
     @Override
     public Class<State> getRenderStateClass() {
